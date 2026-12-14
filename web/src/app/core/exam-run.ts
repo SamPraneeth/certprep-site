@@ -1,6 +1,9 @@
 import { AttemptRequest, Question, SetQuestions } from '../api/models';
 
-/** A timed exam in progress. Kept in the browser so a page refresh doesn't lose it. */
+/**
+ * A timed exam in progress. Kept in the browser so a page refresh doesn't lose it.
+ * The clock runs to a fixed deadline, so closing or reloading the page doesn't pause it.
+ */
 export interface ExamRun {
   examId: string;
   setId: string;
@@ -11,17 +14,19 @@ export interface ExamRun {
   pos: number;
   totalSeconds: number;
   remainingSeconds: number;
+  /** When time runs out, in milliseconds since 1970 (Date.now()). */
+  deadline: number;
 }
 
 type SimpleStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export const runKey = (examId: string, setId: string) => `certprep.run.${examId}.${setId}`;
 
-export function startRun(examId: string, data: SetQuestions): ExamRun {
+export function startRun(examId: string, data: SetQuestions, now = Date.now()): ExamRun {
   const total = Math.round(data.set.minutes * 60);
   return {
     examId, setId: data.set.id, setName: data.set.name, questions: data.questions,
-    answers: {}, flags: {}, pos: 0, totalSeconds: total, remainingSeconds: total,
+    answers: {}, flags: {}, pos: 0, totalSeconds: total, remainingSeconds: total, deadline: now + total * 1000,
   };
 }
 
@@ -29,8 +34,9 @@ export function answeredCount(run: ExamRun): number {
   return run.questions.filter(q => (run.answers[q.id] ?? []).length > 0).length;
 }
 
-export function tick(run: ExamRun, elapsedSeconds: number): ExamRun {
-  return { ...run, remainingSeconds: Math.max(0, run.remainingSeconds - elapsedSeconds) };
+/** Time left at `now`, from the deadline. */
+export function tick(run: ExamRun, now = Date.now()): ExamRun {
+  return { ...run, remainingSeconds: Math.max(0, (run.deadline - now) / 1000) };
 }
 
 export function toAttemptRequest(run: ExamRun, timeUp: boolean): AttemptRequest {
@@ -56,11 +62,14 @@ export function saveRun(storage: SimpleStorage, run: ExamRun): void {
   }
 }
 
-export function loadRun(storage: SimpleStorage, examId: string, setId: string): ExamRun | null {
+export function loadRun(storage: SimpleStorage, examId: string, setId: string, now = Date.now()): ExamRun | null {
   try {
     const raw = storage.getItem(runKey(examId, setId));
     const run = raw ? (JSON.parse(raw) as ExamRun) : null;
-    return run && Array.isArray(run.questions) && run.questions.length ? run : null;
+    if (!run || !Array.isArray(run.questions) || !run.questions.length) return null;
+    // Saved before deadlines existed: give it the time it had left, from now.
+    const deadline = typeof run.deadline === 'number' ? run.deadline : now + (run.remainingSeconds ?? 0) * 1000;
+    return tick({ ...run, deadline }, now);
   } catch {
     return null;
   }

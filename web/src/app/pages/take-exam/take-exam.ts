@@ -97,7 +97,6 @@ export class TakeExam implements OnInit, OnDestroy {
   protected readonly clockText = computed(() => clock(this.run()?.remainingSeconds ?? 0));
 
   private timer?: ReturnType<typeof setInterval>;
-  private last = 0;
 
   ngOnInit() {
     this.load();
@@ -127,16 +126,14 @@ export class TakeExam implements OnInit, OnDestroy {
 
   private begin(run: ExamRun) {
     this.update(run);
-    this.last = performance.now();
     this.timer = setInterval(() => this.onTick(), 1000);
+    this.onTick();
   }
 
   private onTick() {
-    const now = performance.now();
     const run = this.run();
     if (!run || this.submitting()) return;
-    this.update(tick(run, (now - this.last) / 1000));
-    this.last = now;
+    this.update(tick(run));
     if (this.run()!.remainingSeconds <= 0) this.submit(true);
   }
 
@@ -188,12 +185,18 @@ export class TakeExam implements OnInit, OnDestroy {
       },
       error: err => {
         this.submitting.set(false);
-        if (err.status >= 400 && err.status < 500) {
+        const code = err.error?.code;
+        if (err.status === 400 && code === 'stale-questions') {
+          // Only this error means the saved exam no longer matches the bank; anything else keeps the answers.
           this.stale.set(true);
           this.error.set('The questions have changed since you started this exam, so it can\'t be saved. Start over to take it with the current questions.');
           return;
         }
         this.view.set('review');
+        if (code === 'exam-retired' && typeof err.error?.message === 'string') {
+          this.error.set(err.error.message + ' Your answers are still kept in this browser.');
+          return;
+        }
         this.error.set('Couldn\'t save your exam. Your answers are still kept in this browser. Check that the API is running, then press Submit exam again.');
       },
     });

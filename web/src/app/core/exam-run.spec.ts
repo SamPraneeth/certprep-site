@@ -20,24 +20,43 @@ class MemoryStorage implements Pick<Storage, 'getItem' | 'setItem' | 'removeItem
 }
 
 describe('exam run', () => {
+  const t0 = 1_700_000_000_000;
+
   it('starts with the full time and nothing answered', () => {
-    const run = startRun('ccao-f', data);
+    const run = startRun('ccao-f', data, t0);
+    expect(run.deadline).toBe(t0 + 24 * 60 * 1000);
     expect(run.remainingSeconds).toBe(24 * 60);
     expect(answeredCount(run)).toBe(0);
     expect(run.questions.map(x => x.id)).toEqual(['q1', 'q2']);
   });
 
-  it('counts down and stops at zero', () => {
-    const run = startRun('ccao-f', data);
-    expect(tick(run, 60).remainingSeconds).toBe(23 * 60);
-    expect(tick(run, 99999).remainingSeconds).toBe(0);
+  it('counts down to the deadline and stops at zero', () => {
+    const run = startRun('ccao-f', data, t0);
+    expect(tick(run, t0 + 60_000).remainingSeconds).toBe(23 * 60);
+    expect(tick(run, t0 + 99_999_000).remainingSeconds).toBe(0);
+  });
+
+  it('keeps counting while the page is closed', () => {
+    const storage = new MemoryStorage();
+    saveRun(storage, startRun('ccao-f', data, t0));
+    const back = loadRun(storage, 'ccao-f', 't1', t0 + 5 * 60_000);
+    expect(back?.remainingSeconds).toBe(19 * 60);
+  });
+
+  it('gives an exam saved before deadlines existed the time it had left', () => {
+    const storage = new MemoryStorage();
+    const { deadline, ...old } = startRun('ccao-f', data, t0);
+    storage.setItem('certprep.run.ccao-f.t1', JSON.stringify({ ...old, remainingSeconds: 600 }));
+    const back = loadRun(storage, 'ccao-f', 't1', t0 + 3_600_000);
+    expect(back?.deadline).toBe(t0 + 3_600_000 + 600_000);
+    expect(back?.remainingSeconds).toBe(600);
   });
 
   it('sends every question, answered or not, with the time used', () => {
-    const run = startRun('ccao-f', data);
+    const run = startRun('ccao-f', data, t0);
     run.answers['q1'] = ['q1b'];
     run.flags['q2'] = true;
-    const spent = tick(run, 125.4);
+    const spent = tick(run, t0 + 125_400);
     const req = toAttemptRequest(spent, false);
     expect(req).toEqual({
       examId: 'ccao-f', mode: 'exam', setId: 't1', seconds: 125, timeUp: false,
@@ -50,10 +69,10 @@ describe('exam run', () => {
 
   it('is saved in the browser and can be picked up again', () => {
     const storage = new MemoryStorage();
-    const run = startRun('ccao-f', data);
+    const run = startRun('ccao-f', data, t0);
     run.answers['q2'] = ['q2a'];
     saveRun(storage, run);
-    const back = loadRun(storage, 'ccao-f', 't1');
+    const back = loadRun(storage, 'ccao-f', 't1', t0);
     expect(back?.answers).toEqual({ q2: ['q2a'] });
     clearRun(storage, 'ccao-f', 't1');
     expect(loadRun(storage, 'ccao-f', 't1')).toBeNull();

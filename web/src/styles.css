@@ -35,7 +35,7 @@ p{margin:0 0 .9em}a{color:var(--act)}a:hover{text-decoration-thickness:2px}
 body.running .top,body.running .foot{display:none}
 
 /* buttons and chips */
-button,.btn{display:inline-flex;align-items:center;justify-content:center;font:600 16px/1.2 inherit;min-height:44px;padding:10px 18px;border-radius:8px;border:1.5px solid var(--act);background:transparent;color:var(--act);cursor:pointer;text-decoration:none}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;line-height:1.2;font-family:inherit;min-height:44px;padding:10px 18px;border-radius:8px;border:1.5px solid var(--act);background:transparent;color:var(--act);cursor:pointer;text-decoration:none}
 button.main,.btn.main{background:var(--act);color:var(--on)}
 .btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
 button:disabled{opacity:.45;cursor:not-allowed}

@@ -89,7 +89,8 @@ describe('TakeExam', () => {
     await toReview(s);
     click(buttonByText(s.el, 'Submit exam'));
     await s.fixture.whenStable();
-    s.http.expectOne('/api/attempts').flush({ message: 'A chosen answer does not belong' }, { status: 400, statusText: 'Bad Request' });
+    s.http.expectOne('/api/attempts').flush({ message: 'A chosen answer does not belong', code: 'stale-questions' },
+      { status: 400, statusText: 'Bad Request' });
     await s.fixture.whenStable();
     expect(s.el.textContent).toContain('questions have changed');
     click(buttonByText(s.el, 'Start over'));
@@ -98,6 +99,50 @@ describe('TakeExam', () => {
     s.http.expectOne('/api/exams/ccao-f/sets/t1/questions').flush(setQuestions);
     await s.fixture.whenStable();
     expect(s.el.textContent).toContain('Question 1 of 2');
+  });
+
+  it('keeps the answers and offers no start over for other request errors', async () => {
+    const s = await start();
+    await toReview(s);
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    s.http.expectOne('/api/attempts').flush({ message: 'Question q1 is answered twice' }, { status: 400, statusText: 'Bad Request' });
+    await s.fixture.whenStable();
+    expect(s.el.textContent).toContain('Your answers are still kept');
+    expect(s.el.textContent).not.toContain('questions have changed');
+    expect([...s.el.querySelectorAll('button')].some(b => b.textContent?.includes('Start over'))).toBe(false);
+    expect(JSON.parse(localStorage.getItem('certprep.run.ccao-f.t1')!).answers).toEqual({ q1: ['q1-b'] });
+  });
+
+  it('shows the reason when the exam has retired, and keeps the answers', async () => {
+    const s = await start();
+    await toReview(s);
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    s.http.expectOne('/api/attempts').flush(
+      { message: 'This exam version retired on 2026-12-01, so it takes no new attempts.', code: 'exam-retired' },
+      { status: 409, statusText: 'Conflict' });
+    await s.fixture.whenStable();
+    expect(s.el.textContent).toContain('retired on 2026-12-01');
+    expect([...s.el.querySelectorAll('button')].some(b => b.textContent?.includes('Start over'))).toBe(false);
+    expect(localStorage.getItem('certprep.run.ccao-f.t1')).not.toBeNull();
+  });
+
+  it('keeps the clock running across a reload and submits as time up once the deadline has passed', async () => {
+    const run = {
+      examId: 'ccao-f', setId: 't1', setName: 'Test 1', questions: setQuestions.questions,
+      answers: { q1: ['q1-b'] }, flags: {}, pos: 0, totalSeconds: 1440, remainingSeconds: 1200,
+      deadline: Date.now() - 1000,
+    };
+    localStorage.setItem('certprep.run.ccao-f.t1', JSON.stringify(run));
+    const s = setup(TakeExam);
+    s.fixture.componentRef.setInput('examId', 'ccao-f');
+    s.fixture.componentRef.setInput('setId', 't1');
+    s.fixture.detectChanges();
+    await s.fixture.whenStable();
+    const req = s.http.expectOne('/api/attempts');
+    expect(req.request.body.timeUp).toBe(true);
+    expect(req.request.body.seconds).toBe(1440);
   });
 
   it('keeps the answers locked and still marks time up when a time-up submit has to be retried', async () => {
