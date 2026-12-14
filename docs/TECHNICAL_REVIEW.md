@@ -431,3 +431,151 @@ Update this section as findings are independently reproduced and fixed. Do not m
 ---
 
 **End of review.**
+
+---
+
+# Review update — 14 December 2026
+
+**Reviewed branch:** `main`  
+**Latest reviewed commit:** [`37cd90a`](https://github.com/SamPraneeth/certprep-site/commit/37cd90a1f9e35bfbb204c35d61b890bb3287f495)  
+**Comparison base:** `32845f02086a5ddb37b4763846d39ff960401815` (the merge base with the review branch)  
+**Review branch:** `chatgpt/technical-review`
+
+## A. What changed
+
+There were **12 commits ahead of the review branch's merge base on `main`** at the time of this review. The repository's pull-request listing returned no pull requests, so these appear as direct commits to `main`, not changes merged through a PR. The change set is substantial: the earlier static app was moved under `static-site/` and retained as a reference; the active application is now a new full-stack implementation:
+
+- Spring Boot 4 / Java 21 API under `api/`.
+- Angular 22 frontend under `web/`.
+- MySQL schema and Flyway migrations under `api/src/main/resources/db/migration/`.
+- Normalized JSON content under `content/`.
+- GitHub Actions workflow under `.github/workflows/test.yml`.
+
+This is an architectural replacement, not a small patch to the original static app. The old static-site findings must not automatically be treated as defects in the new Angular/Spring application. The root README explicitly says the static app is retained for reference and is not used by the full-stack app.
+
+## B. CI and test evidence
+
+**Executed by GitHub Actions, not by this review session:** the latest workflow run associated with the reviewed HEAD (`37cd90a`) completed successfully on 14 December 2026. Both jobs passed:
+
+- API: `./mvnw -B -ntp test` — success.
+- Web: `npm ci` and `npm test` — success.
+
+The run was [GitHub Actions run 49377957265](https://github.com/SamPraneeth/certprep-site/actions/runs/49377957265). Two additional runs for the same HEAD also reported success. I inspected the job summaries; I did not execute Maven, npm, or a live MySQL/browser test in this review environment.
+
+**CI gaps:** the workflow does not run `npm run build`, the optional `npm run test:live`, the legacy static-site smoke test, a real MySQL service test, or a security/dependency scan. The migration test uses H2 in MySQL mode. The README is commendably explicit that the migration was manually checked once on MySQL 8.0.46/Linux, not on MySQL 8.4 or macOS.
+
+## C. Status of the previous findings against the new active application
+
+| Previous ID | New status | Re-review |
+|---|---|---|
+| P1.1 Account data isolation | **Deferred / public-launch blocker** | The active app no longer uses Supabase sync and has no sign-in/accounts. This removes the old cross-account sync path, but attempts are not associated with a user. The API is deliberately loopback-only today. Do not expose it to a network or host multiple users until authentication and owner-scoped data access exist. The legacy static app still contains its prior Supabase implementation and should remain reference-only. |
+| P1.2 Synced study-task deletion | **Not applicable to active app** | The new full-stack version does not include study-guide ticks or cloud sync. The old static reference code retains the old sync implementation. |
+| P1.3 Historical exam snapshots | **Fixed for new attempts; migration fallback remains** | V3 adds a snapshot column and `AttemptService` writes prompt/choice/answer/explanation/label/source data with each attempt. `AttemptSnapshotTest` verifies old results survive edits. Attempts created before V3 intentionally fall back to current question content; README discloses this. |
+| P1.4 Full mock 1 balance | **Fixed** | Full mock 1 now names 70 questions with counts D1 11, D2 14, D3 10, D4 13, D5 10, D6 12. `FullMockBalanceTest` checks every full mock against largest-remainder targets with a one-question tolerance. |
+| P1.5 Public-mode articles/examples | **Not applicable to active app; feature deferred** | The new app explicitly omits study-guide pages. The legacy static site still contains the old knowledge-base/examples content and its prior visibility behavior. |
+| P2.1 Hidden-tab timer | **Fixed in active app** | `web/src/app/core/exam-run.ts` uses a wall-clock deadline and tests that closing/reopening the page consumes elapsed time. The old static reference engine still has the old visibility handler behavior. |
+| P2.2 Cloud sync races/errors | **Not applicable to active app** | No cloud sync exists in the current full-stack app. Attempts are saved to local MySQL through the API. |
+| P2.3 AWS content depth | **Open** | AWS still has 16 questions and one 16-question sample set. The README accurately calls it a sample, not a full mock. |
+| P2.4 Independent human content review | **Open** | Labels distinguish AI-generated/source-backed from AI-generated/not-yet-source-backed, but do not establish independent human subject-matter verification. |
+| P2.5 Rejected fetch promise cache | **Not applicable to active API; legacy-only** | The new API loads JSON at startup and fails startup on invalid content. The old static data loader remains in `static-site/`. |
+| P2.6 Silent local-storage errors | **Still open in active app** | `web/src/app/core/exam-run.ts:57-62` swallows storage write errors. The UI continues even though a refresh may lose the in-progress exam. |
+| P2.7 UI refresh after remote sync | **Not applicable to active app** | No remote sync in the current architecture. |
+| P2.8 500-attempt sync pagination | **Not applicable as previously framed** | No remote sync exists. The current API deliberately returns only the most recent 20 attempts in its history endpoint; that is a product limit, not sync pagination. |
+| P2.9 Fail-open content mode | **Fixed in active app** | The new loader only maps explicit `checked` and `reviewed` statuses to visible labels; unknown/draft statuses are skipped. |
+| P2.10 Placeholder generator overwrite | **Fixed** | `tools/make-aws-placeholders.py` was removed. |
+| P2.11 External URL scheme validation | **Fixed at content ingestion** | `ContentLoader.https` requires HTTPS with a host; tests cover HTTP and a javascript-scheme URL in content sources. |
+| P2.12 Testimonial abuse | **Not applicable to active app** | The full-stack app has no testimonial endpoint/form. The legacy static reference still contains its prior testimonial/Supabase implementation. |
+| P3.1 CSS font shorthand | **Legacy-only / not rechecked as active UI defect** | The old stylesheet is under `static-site/`. The Angular app has its own `web/src/styles.css`; the active app should be checked there if the old stylesheet is ever reused. |
+| P3.2 Browser tests and CI | **Partially fixed** | CI now runs API and Angular unit tests. There is a live integration test command, but CI does not run it, does not build Angular, and does not test against real MySQL. |
+
+## D. New findings from the full-stack implementation
+
+### P1.6 — No authentication or attempt ownership: public hosting is unsafe
+
+**Evidence:**
+- `api/src/main/resources/application.properties:3-4` binds the API to `127.0.0.1` and comments that there is no sign-in.
+- `api/src/main/java/org/certprep/api/attempt/AttemptController.java:33-40` exposes attempt lookup by numeric ID and a recent-attempt list without an authenticated principal or owner filter.
+- `api/src/main/resources/db/migration/V1__baseline.sql` defines attempts without a user/owner column.
+- Root `README.md:110-112` says sign-in/accounts are not part of this version and attempts are saved without a user.
+
+**Assessment:** The loopback bind is a good containment measure for the documented single-computer development setup. It is not a substitute for authentication. If someone changes the bind address for cloud hosting, puts a reverse proxy in front of the API, or exposes the API on a LAN, any caller who can reach it may enumerate attempt IDs, read other people's results, and create attempts in the same database. Even on one shared computer, different people using the same local API/browser profile do not have separate attempt ownership.
+
+**Required before any shared/public deployment:**
+- Add authentication and server-derived owner identity.
+- Add an owner/user foreign key to attempts and enforce owner scoping for create, list, and read.
+- Do not accept a user ID from the request body as proof of ownership.
+- Add authorization tests proving User B cannot read User A's attempt by ID or list it.
+- Keep loopback binding until the authorization work is complete.
+
+**Reproduction once the API is running locally:** create an attempt, then call `GET /api/attempts/{id}` without any credentials; it returns the result. Call `GET /api/attempts` to see the recent attempts. This is expected in the current local-only version but is a deployment blocker.
+
+### P1.7 — Mock exam integrity is explicitly client-controlled
+
+**Evidence:**
+- `README.md:17` states the practice answer endpoint `POST /api/questions/{id}/check` returns the answer key and can be called during a mock.
+- `README.md:22` states the deadline is held only in browser local storage and the server does not record exam start or validate elapsed time.
+- `api/src/main/java/org/certprep/api/attempt/AttemptRequest.java` accepts client-provided `seconds` and `timeUp`.
+- `api/src/main/java/org/certprep/api/attempt/AttemptService.java:143-144` persists those values as supplied by the client.
+
+**Assessment:** The backend correctly calculates correctness from the question bank rather than trusting a client-supplied score. However, this is not a secure or proctored exam simulation. A caller can obtain any answer through the check endpoint, submit an arbitrary duration, and choose the `timeUp` flag. The README discloses these limitations accurately, so this is not a newly hidden bug; it is a product/security boundary.
+
+**Required before presenting scores as authoritative:** create server-side exam sessions with a server-recorded start/deadline, bind the selected set and permitted question IDs to the session, reject submissions after expiry according to a documented policy, and disable the practice answer-check route for questions in an active mock session (or otherwise prevent it from revealing keys during that session). Add tests that attempt early key retrieval and tampered duration/timeUp submissions.
+
+### P2.13 — In-progress exam persistence failures are silently swallowed
+
+**Evidence:** `web/src/app/core/exam-run.ts:57-62`.
+
+`saveRun` catches storage exceptions and intentionally does nothing. This means a user can answer many questions believing the app will survive a refresh, while a storage quota/private-mode/security error means the answers are only in memory and will disappear on reload.
+
+**Fix:** Return a success/failure result from `saveRun`, track persistence availability in the TakeExam component, and show a persistent warning if the run cannot be stored. Do not promise refresh recovery when storage failed.
+
+**Test:** Use a storage implementation whose `setItem` throws; verify that the component exposes a visible warning and that the user is told not to refresh/close the page.
+
+### P2.14 — A saved run for a removed set can become stuck with no recovery action
+
+**Evidence:**
+- `web/src/app/core/exam-run.ts:35-51` restores a saved run from local storage without checking with the API that its exam/set is still offered.
+- `web/src/app/pages/take-exam/take-exam.ts` loads the saved run before requesting current set questions.
+- `api/src/main/java/org/certprep/api/attempt/AttemptService.java` rejects an exam submission when `exams.set(exam.id(), req.setId())` no longer resolves, using a not-found error.
+- The Angular submit error handler has a dedicated path for `stale-questions` and retired exams, but a removed set on an otherwise active exam returns 404 and falls through to the generic retry message.
+
+**Impact:** If the content owner removes or renames a set while a user has an unfinished saved run, the old run is resumed. Submission then fails with a generic message; the retry path keeps the answers and restarts the timer, but does not expose a discard/start-over action. The user can be stuck retrying an impossible submission.
+
+**Fix:** Return a stable error code such as `set-retired`/ `set-removed`, detect it in the frontend, preserve the user's answers until they choose what to do, and provide a clear discard/start-over action. Alternatively revalidate saved run metadata against the API on resume and present a recovery screen.
+
+**Test:** Save a run, deactivate/remove its set in the database/content, reload the Angular route, and verify the user receives a clear recovery action rather than an endless generic retry state.
+
+### P2.15 — CI does not build the Angular production bundle or test the real database
+
+**Evidence:** `.github/workflows/test.yml:13-38` runs `./mvnw test` and `npm test`, but not `npm run build` or the live API integration test. The README says the migration test uses H2 in MySQL mode and only one manual MySQL 8.0.46/Linux upgrade check was performed.
+
+**Fix:**
+- Add `npm run build` to CI.
+- Add a MySQL 8.4 service/container job for migration and integration coverage.
+- Run `npm run test:live` against a disposable test database, or consolidate its essential assertions into repeatable integration tests.
+- Add the legacy smoke test only if the static reference site remains a supported artifact; otherwise document that it is not maintained/deployable.
+- Consider dependency scanning and automated dependency update PRs.
+
+### P2.16 — Removed/retired set behavior needs a stable API error contract
+
+This is the API side of P2.14. `AttemptService.save` currently throws `NotFound` when a set ID no longer exists. The frontend distinguishes stale questions and retired exams by stable codes, but a removed set does not have a specific code. Use a conflict/stale-content response code and assert it in API tests so the client can recover deterministically.
+
+## E. Positive changes verified by inspection
+
+- **Architecture clarity:** the root README clearly identifies the active Angular/Spring/MySQL app and labels `static-site/` as reference-only.
+- **Server-side scoring:** the API looks up allowed questions and correct choices, validates submitted question/choice IDs, and calculates scores server-side in `AttemptService`/`Scorer`. The browser does not submit a score.
+- **Historical snapshots:** V3 migration and snapshot tests address the previous historical-result defect for new attempts.
+- **Question-set integrity:** the content loader rejects duplicate or unknown explicitly named questions and verifies that named questions are actually visible.
+- **Fail-closed content visibility:** only explicit `checked` and `reviewed` statuses are loaded into the active database; other statuses are skipped.
+- **HTTPS content links:** content ingestion validates URL scheme and host; tests include a javascript-scheme rejection case.
+- **Exam retirement/removal:** exam detail, question lists, practice, and new attempt submission now refuse retired/removed exams; earlier results remain readable.
+- **Mock blueprint:** full-mock balance is now computed and asserted in tests rather than left to manual inspection.
+- **CI exists:** both API and Angular unit-test jobs pass on the reviewed HEAD.
+
+## F. Overall assessment as of this review
+
+The full-stack rewrite addresses several important weaknesses in the old static app: server-side scoring, immutable snapshots for new attempts, safer content loading, exam retirement behavior, a deadline-based client timer, and automated CI/data validation.
+
+**It is still a local single-user development application, not a public multi-user product.** The root README says this plainly, and the loopback bind is consistent with that scope. Do not deploy the API to a shared host until P1.6 (authentication and attempt ownership) is resolved. Do not market mock scores as secure/authoritative until P1.7 is resolved. The AWS bank remains a sample, and independent human content review remains outstanding.
+
+No application code was changed during this review. Only this review document is being updated on the dedicated review branch.
