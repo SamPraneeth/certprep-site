@@ -1,5 +1,6 @@
 package org.certprep.api.web;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
@@ -33,14 +34,22 @@ public final class Views {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ExamView(String id, String vendor, String name, String shortName, String code, String version,
-            String effectiveOn, String retiresOn, String retiresNote, boolean retired, String level, int minutes,
+            String effectiveOn, String retiresOn, String retiresNote, boolean retired, @JsonIgnore boolean active,
+            String level, int minutes,
             Integer questionCount,
             Integer scoredCount, String questionCountNote, String passing, String price, String delivery,
             String questionTypes, String factsCheckedOn, EligibilityView eligibility, List<DomainView> domains,
             List<SetView> sets, List<SourceView> sources) {
 
-        /** Refuses new questions and attempts once the exam version has retired. Past results stay readable. */
+        /**
+         * Refuses new questions and attempts once the exam version has retired or has been taken out of the
+         * catalog. Past results stay readable. Both use the exam-retired code, so the web app shows the reason.
+         */
         public void requireOpen() {
+            if (!active) {
+                throw new org.certprep.api.web.ApiErrors.Conflict("This exam is no longer offered here, so it takes no "
+                        + "new attempts. Earlier results can still be viewed.", "exam-retired");
+            }
             if (retired) {
                 throw new org.certprep.api.web.ApiErrors.Conflict("This exam version retired on " + retiresOn
                         + ", so it takes no new attempts. Earlier results can still be viewed.", "exam-retired");
@@ -48,7 +57,8 @@ public final class Views {
         }
 
         public ExamView withDetail(List<DomainView> d, List<SetView> s, List<SourceView> src) {
-            return new ExamView(id, vendor, name, shortName, code, version, effectiveOn, retiresOn, retiresNote, retired, level,
+            return new ExamView(id, vendor, name, shortName, code, version, effectiveOn, retiresOn, retiresNote, retired, active,
+                    level,
                     minutes, questionCount, scoredCount, questionCountNote, passing, price, delivery, questionTypes,
                     factsCheckedOn, eligibility, d, s, src);
         }

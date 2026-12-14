@@ -378,8 +378,43 @@ class ApiTest {
     void anExamRetiringTomorrowIsStillOpen() throws Exception {
         jdbc.update("UPDATE exams SET retires_on = ? WHERE id = 'clf-c02'", java.sql.Date.valueOf(
                 java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1)));
-        mvc.perform(get("/api/exams/clf-c02")).andExpect(jsonPath("$.retired").value(false));
+        mvc.perform(get("/api/exams/clf-c02")).andExpect(jsonPath("$.retired").value(false))
+                .andExpect(jsonPath("$.active").doesNotExist());
         mvc.perform(get("/api/exams/clf-c02/domains/2/practice")).andExpect(status().isOk());
+    }
+
+    @Test
+    @Transactional
+    void anExamTakenOutOfTheCatalogServesNoQuestionsOrNewAttemptsButKeepsOldResults() throws Exception {
+        String q = jdbc.queryForObject("SELECT id FROM questions WHERE exam_id = 'clf-c02' AND domain_id = '2' "
+                + "ORDER BY id LIMIT 1", String.class);
+        Map<String, Object> request = new LinkedHashMap<>(Map.of("examId", "clf-c02", "mode", "practice",
+                "domainId", "2", "seconds", 10, "answers", List.of(answer(q, rightChoices(q)))));
+        Number oldId = JsonPath.read(postJson("/api/attempts", request, 201), "$.id");
+        String set = jdbc.queryForObject("SELECT id FROM question_sets WHERE exam_id = 'clf-c02' ORDER BY id LIMIT 1",
+                String.class);
+
+        jdbc.update("UPDATE exams SET active = FALSE WHERE id = 'clf-c02'");
+
+        mvc.perform(get("/api/exams/clf-c02")).andExpect(status().isNotFound());
+        for (String url : List.of("/api/exams/clf-c02/questions", "/api/exams/clf-c02/sets/" + set + "/questions",
+                "/api/exams/clf-c02/domains/2/practice")) {
+            mvc.perform(get(url)).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("exam-retired"))
+                    .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("no longer offered")));
+        }
+        String refused = postJson("/api/attempts", request, 409);
+        assertThat((String) JsonPath.read(refused, "$.message")).contains("no longer offered");
+        mvc.perform(get("/api/attempts/" + oldId)).andExpect(status().isOk());
+    }
+
+    @Test
+    @Transactional
+    void aRetiredExamServesNoPlainQuestionListEither() throws Exception {
+        jdbc.update("UPDATE exams SET retires_on = ? WHERE id = 'clf-c02'", java.sql.Date.valueOf(
+                java.time.LocalDate.now(java.time.ZoneOffset.UTC)));
+        mvc.perform(get("/api/exams/clf-c02/questions")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("exam-retired"));
     }
 
     // ---------- exam day ----------

@@ -36,8 +36,9 @@ public class ExamRepository {
         return jdbc.query("SELECT * FROM exams WHERE id = ?", (rs, n) -> exam(rs), id).stream().findFirst();
     }
 
+    /** Only exams still in the catalog have a page; results of removed exams stay readable by attempt. */
     public Optional<ExamView> findDetail(String id) {
-        return find(id).map(e -> e.withDetail(domains(id), sets(id), sources(id)));
+        return find(id).filter(ExamView::active).map(e -> e.withDetail(domains(id), sets(id), sources(id)));
     }
 
     public List<DomainView> domains(String examId) {
@@ -107,6 +108,7 @@ public class ExamRepository {
         return new ExamView(rs.getString("id"), rs.getString("vendor"), rs.getString("name"),
                 rs.getString("short_name"), rs.getString("code"), rs.getString("version"), date(rs, "effective_on"),
                 date(rs, "retires_on"), rs.getString("retires_note"), retired(rs.getDate("retires_on")),
+                rs.getBoolean("active"),
                 rs.getString("level_name"), rs.getInt("minutes"),
                 (Integer) rs.getObject("question_count"), (Integer) rs.getObject("scored_count"),
                 rs.getString("question_count_note"), rs.getString("passing"), rs.getString("price"),

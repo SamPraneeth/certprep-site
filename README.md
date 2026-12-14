@@ -17,8 +17,9 @@ Free practice for the Claude Certified Associate (CCAO-F) and AWS Certified Clou
 - Question lists (mock exams, practice, browsing) never include answer keys, and mock exams are scored on the server. The key for any one question is still available from `POST /api/questions/{id}/check`, which practice mode uses, and nothing stops someone calling it during a mock exam. Until there is sign-in and a server-side exam session, treat mock scores as honour-system.
 - Every full mock exam follows the exam guide's domain weights. Each domain's target is its weight × the question count, rounded by largest remainder (ties go to the lower domain number), and `FullMockBalanceTest` fails if any domain is more than 1 question off. Full exam 1 names its 70 questions in `content/sets.json`: D1 11, D2 14, D3 10, D4 13, D5 10, D6 12.
 - A result shows each question as it was when the attempt was taken (stem, answers, explanation, label and sources are copied with the attempt). Attempts saved before this copy existed show the current question.
-- An exam whose retirement date has come (counted in UTC) takes no new attempts, serves no mock or practice questions and shows a notice on its page; earlier results stay viewable, and a mock left open in the browser can be discarded.
+- An exam whose retirement date has come (counted in UTC) takes no new attempts, serves no mock or practice questions and shows a notice on its page; earlier results stay viewable, and a mock left open in the browser can be discarded. An exam taken out of `content/catalog.json` is treated the same way, and its page is gone.
 - Every link in the content must be an `https://` address, or the API won't start.
+- A mock exam's deadline is kept in this browser only (with its answers, in local storage). The server doesn't record when an exam started and doesn't check the time sent with an attempt, so clearing browser data or switching browsers starts the clock again.
 
 ## Run it on your Mac (Apple Silicon)
 
@@ -103,6 +104,8 @@ If you use Homebrew instead: `brew install openjdk@21 node@24 mysql@8.4`, then `
 ## Changing the database
 
 Tables are created and upgraded by Flyway when the API starts, from the files in `api/src/main/resources/db/migration` (`V1__baseline.sql`, `V2__...`, and so on). Each file runs once; Flyway records what ran in the `flyway_schema_history` table. To change the schema, add a new file with the next number. Never edit one that has already run, or the API will refuse to start.
+
+**Upgrading a database made by the first full-stack build:** back it up before the first start of this version, for example `/usr/local/mysql/bin/mysqldump -u certprep -p certprep > certprep-backup.sql` (use `mysqldump` from your MySQL install). On that first start Flyway finds the old tables without a history table, records them as version 1 and applies the later files. The automated test for this runs on H2 in MySQL mode. On real MySQL it was checked once by hand, on MySQL 8.0.46 on Linux: a database made by the first build upgraded, and its saved attempt still opened. It hasn't been tried on MySQL 8.4 or on a Mac.
 
 ## Not in this version
 

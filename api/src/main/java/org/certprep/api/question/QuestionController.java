@@ -43,7 +43,7 @@ class QuestionController {
     @GetMapping("/api/exams/{examId}/questions")
     List<QuestionView> byExam(@PathVariable String examId, @RequestParam(required = false) String domain,
             @RequestParam(required = false) String task) {
-        requireExam(examId);
+        requireExam(examId).requireOpen();
         return views(questions.find(new Filter(examId, domain, task, null, null, true)));
     }
 
