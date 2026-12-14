@@ -12,6 +12,7 @@ describe('Practice', () => {
     await fixture.whenStable();
 
     expect(el.textContent).toContain('Question 1 of 1');
+    expect(el.querySelector('.qhead .owner')?.textContent?.trim()).toBe('Not owner-checked');
     click(el.querySelector('input[value="q1-a"]'));
     await fixture.whenStable();
     click(buttonByText(el, 'Check answer'));

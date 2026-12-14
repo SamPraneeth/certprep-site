@@ -32,6 +32,13 @@ describe('Results', () => {
     expect(reviews[1].textContent).toContain('Beta');
   });
 
+  it('says on each answer whether the site owner has checked that question', async () => {
+    const { el } = await render();
+    const reviews = el.querySelectorAll('.rv');
+    expect(reviews[0].querySelector('.owner')?.textContent?.trim()).toBe('Owner-checked');
+    expect(reviews[1].querySelector('.owner')?.textContent?.trim()).toBe('Not owner-checked');
+  });
+
   it('says there is no such result when the address has a bad number', async () => {
     const s = setup(Results);
     s.fixture.componentRef.setInput('attemptId', 'abc');

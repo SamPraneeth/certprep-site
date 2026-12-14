@@ -21,6 +21,19 @@ Free practice for the Claude Certified Associate (CCAO-F) and AWS Certified Clou
 - Every link in the content must be an `https://` address, or the API won't start.
 - A mock exam's deadline is kept in this browser only (with its answers, in local storage). The server doesn't record when an exam started and doesn't check the time sent with an attempt, so clearing browser data or switching browsers starts the clock again.
 
+## Owner checks
+
+Every question shows **Not owner-checked** until the site owner spot-checks it by hand, and each mock exam on the exam page says how many of its questions are owner-checked. The record is `content/owner-checks.json` (question ids and the date checked, nothing else). There is no web page or API call that changes it, since the app has no sign-in yet. To mark or unmark questions, run these from the project folder, then restart the API:
+
+```sh
+node tools/owner-check.mjs mark ccaof-medium-01 ccaof-medium-02     # checked today
+node tools/owner-check.mjs mark ccaof-medium-03 --on 2026-12-20     # checked on a given day
+node tools/owner-check.mjs unmark ccaof-medium-01
+node tools/owner-check.mjs list
+```
+
+Question ids are the `"id"` values in `content/questions/*.json`. The script refuses an id the site doesn't show. When the API starts, it copies the file into MySQL (`questions.owner_checked`), so a change made only in MySQL is undone on the next start. A result shows each question's owner check as it is now, not as it was when the attempt was taken.
+
 ## Run it on your Mac (Apple Silicon)
 
 These steps assume this project's files are in your `cert_prep_site` folder in your home folder (so this README is at `~/cert_prep_site/README.md`). Your MySQL password for the app goes in only two places: the MySQL prompt in step 4 and the file `api/local.properties` in step 5. That file is ignored by Git, so the password never gets committed.
@@ -71,6 +84,7 @@ These steps assume this project's files are in your `cert_prep_site` folder in y
     ```sh
     cd ~/cert_prep_site/api && ./mvnw test
     cd ~/cert_prep_site/web && npm test
+    cd ~/cert_prep_site && node --test tools/*.test.mjs
     ```
     With the API still running, `cd ~/cert_prep_site/web && npm run test:live` checks the web app against your real database.
 

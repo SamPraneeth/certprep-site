@@ -4,13 +4,14 @@ import { Api } from '../../api/api';
 import { answeredCount, clearRun, ExamRun, loadRun, saveRun, startRun, tick, toAttemptRequest } from '../../core/exam-run';
 import { retiredReason } from '../../core/errors';
 import { clock } from '../../core/format';
+import { OwnerCheck } from '../../shared/owner-check';
 import { QuestionLabel } from '../../shared/question-label';
 import { QuestionView } from '../../shared/question-view';
 
 /** A timed mock exam. Answers and time left are kept in this browser until the exam is submitted. */
 @Component({
   selector: 'app-take-exam',
-  imports: [RouterLink, QuestionLabel, QuestionView],
+  imports: [RouterLink, OwnerCheck, QuestionLabel, QuestionView],
   template: `
     @if (error()) {
       <div class="wrap pad"><p class="banner warn" role="alert">{{ error() }}</p>
@@ -39,7 +40,7 @@ import { QuestionView } from '../../shared/question-view';
           @let q = r.questions[r.pos];
           <div class="qhead">
             <span>Question {{ r.pos + 1 }} of {{ r.questions.length }}</span>
-            <span><app-question-label [label]="q.label" />
+            <span><app-question-label [label]="q.label" /> <app-owner-check [checked]="q.ownerChecked" />
               <button type="button" class="flag" [attr.aria-pressed]="!!r.flags[q.id]" (click)="toggleFlag(q.id)">
                 {{ r.flags[q.id] ? 'Flagged' : 'Flag for review' }}</button></span>
           </div>

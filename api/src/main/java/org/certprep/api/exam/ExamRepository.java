@@ -66,7 +66,13 @@ public class ExamRepository {
                           q.pool IN (SELECT p.pool FROM question_set_pools p
                                      WHERE p.exam_id = s.exam_id AND p.set_id = s.id)
                           OR q.id IN (SELECT sq.question_id FROM question_set_questions sq
-                                      WHERE sq.exam_id = s.exam_id AND sq.set_id = s.id))) AS question_count
+                                      WHERE sq.exam_id = s.exam_id AND sq.set_id = s.id))) AS question_count,
+                       (SELECT COUNT(*) FROM questions q
+                        WHERE q.exam_id = s.exam_id AND q.active AND q.owner_checked AND (
+                          q.pool IN (SELECT p.pool FROM question_set_pools p
+                                     WHERE p.exam_id = s.exam_id AND p.set_id = s.id)
+                          OR q.id IN (SELECT sq.question_id FROM question_set_questions sq
+                                      WHERE sq.exam_id = s.exam_id AND sq.set_id = s.id))) AS owner_checked_count
                 FROM question_sets s WHERE s.exam_id = ? AND s.active ORDER BY s.sort_order
                 """, (rs, n) -> set(rs), examId);
     }
@@ -98,7 +104,7 @@ public class ExamRepository {
 
     private static SetView set(ResultSet rs) throws SQLException {
         return new SetView(rs.getString("id"), rs.getString("kind"), rs.getString("name"), rs.getInt("minutes"),
-                rs.getString("description"), rs.getInt("question_count"));
+                rs.getString("description"), rs.getInt("question_count"), rs.getInt("owner_checked_count"));
     }
 
     private static ExamView exam(ResultSet rs) throws SQLException {

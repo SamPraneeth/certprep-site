@@ -29,8 +29,8 @@ export const claudeDetail: Exam = {
     { id: '2', name: 'Output evaluation and quality control', weight: 20, tasks: [] },
   ],
   sets: [
-    { id: 'full1', kind: 'full', name: 'Full exam 1', minutes: 120, description: 'Tests 1 to 5 in one sitting.', questionCount: 70 },
-    { id: 't1', kind: 'test', name: 'Test 1', minutes: 24, description: '14 scenario questions.', questionCount: 14 },
+    { id: 'full1', kind: 'full', name: 'Full exam 1', minutes: 120, description: 'Tests 1 to 5 in one sitting.', questionCount: 70, ownerCheckedCount: 0 },
+    { id: 't1', kind: 'test', name: 'Test 1', minutes: 24, description: '14 scenario questions.', questionCount: 14, ownerCheckedCount: 3 },
   ],
   sources: [
     { label: 'Anthropic certification FAQ', url: 'https://anthropic-partners.skilljar.com/page/faq-certifications', role: 'question-count', checkedOn: '2026-12-13' },
@@ -42,12 +42,12 @@ export function question(id: string, label = sourced, selectCount = 1): Question
     id, examId: 'ccao-f', domainId: '1', domainName: 'Task definition and prompting', taskId: '1.1',
     taskName: 'Prompt construction', stem: `Stem of ${id}`, selectCount,
     choices: [{ id: `${id}-a`, text: 'First choice' }, { id: `${id}-b`, text: 'Second choice' }, { id: `${id}-c`, text: 'Third choice' }],
-    label,
+    label, ownerChecked: false,
   };
 }
 
 export const setQuestions: SetQuestions = {
-  set: { id: 't1', kind: 'test', name: 'Test 1', minutes: 24, questionCount: 2 },
+  set: { id: 't1', kind: 'test', name: 'Test 1', minutes: 24, questionCount: 2, ownerCheckedCount: 0 },
   questions: [question('q1'), question('q2', aiGenerated)],
 };
 
@@ -69,12 +69,12 @@ export const attempt: Attempt = {
       chosenChoiceIds: ['q1-a'], correctChoiceIds: ['q1-a'], correct: true, flagged: false, stillInBank: true,
       explanation: 'Right because it names the audience.', label: sourced,
       source: { label: 'CCAO-F exam guide v1.1, Domain 1' }, evidenceHeading: 'Supported by',
-      evidence: [{ label: 'Prompting best practices', url: 'https://platform.claude.com/docs/x' }] },
+      evidence: [{ label: 'Prompting best practices', url: 'https://platform.claude.com/docs/x' }], ownerChecked: true },
     { questionId: 'q2', domainId: '1', domainName: 'Task definition and prompting', stem: 'Stem of q2',
       choices: [{ id: 'q2-a', text: 'Alpha' }, { id: 'q2-b', text: 'Beta' }],
       chosenChoiceIds: [], correctChoiceIds: ['q2-b'], correct: false, flagged: true, stillInBank: true,
       explanation: 'Beta is right.', label: aiGenerated, source: { label: 'CCAO-F exam guide v1.1, Domain 1' },
-      evidenceHeading: 'Background', evidence: [{ label: 'Claude Help Center', url: 'https://support.claude.com/x' }] },
+      evidenceHeading: 'Background', evidence: [{ label: 'Claude Help Center', url: 'https://support.claude.com/x' }], ownerChecked: false },
   ],
 };
 

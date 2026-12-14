@@ -78,8 +78,9 @@ public class ContentLoader {
                 questions += loadQuestions(exam.id(), json.readValue(file.toFile(), QuestionFile.class));
             }
         }
-        // After the questions, so a set that names its questions can be checked against them.
+        // After the questions, so a set or an owner check that names a question can be checked against them.
         loadSets(read("sets.json", SetsFile.class));
+        loadOwnerChecks();
         int dayItems = loadExamDay(read("examday.json", ExamDayFile.class));
         Summary summary = new Summary(catalog.exams().size(), questions, dayItems);
         log.info("Content loaded from {}: {} exams, {} questions, {} exam-day items",
@@ -192,6 +193,29 @@ public class ContentLoader {
                 }
                 jdbc.update("INSERT INTO question_set_questions (exam_id, set_id, sort_order, question_id) "
                         + "VALUES (?, ?, ?, ?)", s.exam(), s.id(), n++, questionId);
+            }
+        }
+    }
+
+    /**
+     * The site owner's spot checks, from owner-checks.json. A question not listed is "not owner-checked".
+     * Without the file, nothing is checked.
+     */
+    private void loadOwnerChecks() {
+        jdbc.update("UPDATE questions SET owner_checked = FALSE, owner_checked_on = NULL");
+        if (!Files.exists(dir.resolve("owner-checks.json"))) {
+            return;
+        }
+        Set<String> seen = new HashSet<>();
+        for (ContentFiles.OwnerCheck c : nonNull(read("owner-checks.json", ContentFiles.OwnerChecksFile.class).checked())) {
+            if (c.id() == null || !seen.add(c.id())) {
+                throw new IllegalStateException("owner-checks.json lists question " + c.id() + " twice or without an id");
+            }
+            int updated = jdbc.update("UPDATE questions SET owner_checked = TRUE, owner_checked_on = ? WHERE id = ? AND active",
+                    date(c.on()), c.id());
+            if (updated == 0) {
+                throw new IllegalStateException("owner-checks.json lists question " + c.id()
+                        + ", which is not a shown question");
             }
         }
     }

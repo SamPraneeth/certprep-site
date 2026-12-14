@@ -27,6 +27,8 @@ export interface ExamSet {
   minutes: number;
   description?: string;
   questionCount: number;
+  /** How many of the set's questions the site owner has checked by hand. */
+  ownerCheckedCount: number;
 }
 
 export interface Exam {
@@ -74,6 +76,8 @@ export interface Question {
   selectCount: number;
   choices: Choice[];
   label: Label;
+  /** False until the site owner checks the question by hand. */
+  ownerChecked: boolean;
 }
 
 export interface SetQuestions { set: ExamSet; questions: Question[]; }
@@ -121,6 +125,8 @@ export interface AnswerReview {
   source?: Source;
   evidenceHeading: string;
   evidence: Source[];
+  /** Whether the site owner has checked this question by hand (as of now, not when the attempt was taken). */
+  ownerChecked: boolean;
 }
 
 export interface Attempt {

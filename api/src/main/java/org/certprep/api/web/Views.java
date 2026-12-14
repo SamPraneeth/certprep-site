@@ -29,7 +29,8 @@ public final class Views {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record SetView(String id, String kind, String name, int minutes, String description, int questionCount) {
+    public record SetView(String id, String kind, String name, int minutes, String description, int questionCount,
+            int ownerCheckedCount) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -75,7 +76,8 @@ public final class Views {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record QuestionView(String id, String examId, String domainId, String domainName, String taskId,
-            String taskName, String stem, RoleView role, int selectCount, List<ChoiceView> choices, LabelView label) {
+            String taskName, String stem, RoleView role, int selectCount, List<ChoiceView> choices, LabelView label,
+            boolean ownerChecked) {
     }
 
     public record SetQuestionsView(SetView set, List<QuestionView> questions) {
@@ -93,7 +95,8 @@ public final class Views {
     public record AnswerReviewView(String questionId, String domainId, String domainName, String taskName,
             String stem, RoleView role, List<ChoiceView> choices, List<String> chosenChoiceIds,
             List<String> correctChoiceIds, boolean correct, boolean flagged, boolean stillInBank, String explanation,
-            LabelView label, SourceView source, String evidenceHeading, List<SourceView> evidence) {
+            LabelView label, SourceView source, String evidenceHeading, List<SourceView> evidence,
+            boolean ownerChecked) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

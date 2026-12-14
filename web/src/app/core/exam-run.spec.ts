@@ -5,10 +5,11 @@ const q = (id: string, domainId = '1'): Question => ({
   id, examId: 'ccao-f', domainId, domainName: 'D' + domainId, stem: 'Stem ' + id, selectCount: 1,
   choices: [{ id: id + 'a', text: 'A' }, { id: id + 'b', text: 'B' }],
   label: { id: 'sourced', title: 'AI-generated · answer backed by the linked official page', description: '' },
+  ownerChecked: false,
 });
 
 const data: SetQuestions = {
-  set: { id: 't1', kind: 'test', name: 'Test 1', minutes: 24, questionCount: 2 },
+  set: { id: 't1', kind: 'test', name: 'Test 1', minutes: 24, questionCount: 2, ownerCheckedCount: 0 },
   questions: [q('q1'), q('q2', '2')],
 };
 

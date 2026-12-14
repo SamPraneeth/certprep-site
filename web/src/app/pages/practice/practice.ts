@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { AnswerInput, CheckResult, Question } from '../../api/models';
 import { retiredReason } from '../../core/errors';
+import { OwnerCheck } from '../../shared/owner-check';
 import { QuestionLabel } from '../../shared/question-label';
 import { QuestionView } from '../../shared/question-view';
 import { SourceLine } from '../../shared/source-line';
@@ -10,7 +11,7 @@ import { SourceLine } from '../../shared/source-line';
 /** "Practice this domain": ten questions, each checked straight away, then saved as one attempt. */
 @Component({
   selector: 'app-practice',
-  imports: [RouterLink, QuestionLabel, QuestionView, SourceLine],
+  imports: [RouterLink, OwnerCheck, QuestionLabel, QuestionView, SourceLine],
   template: `
     <div class="wrap run">
       @if (error()) {
@@ -22,7 +23,7 @@ import { SourceLine } from '../../shared/source-line';
         <h1 class="h2">{{ q.domainId }}. {{ q.domainName }}</h1>
         <div class="qhead">
           <span>Question {{ i() + 1 }} of {{ questions().length }}@if (q.taskName) { · {{ q.taskName }}}</span>
-          <app-question-label [label]="q.label" />
+          <span><app-question-label [label]="q.label" /> <app-owner-check [checked]="q.ownerChecked" /></span>
         </div>
         <app-question-view [question]="q" [selected]="selected()" [locked]="!!result()"
                            [correctIds]="result()?.correctChoiceIds ?? null" (selectedChange)="selected.set($event)" />

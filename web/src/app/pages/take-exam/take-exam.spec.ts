@@ -21,6 +21,7 @@ describe('TakeExam', () => {
     expect(el.textContent).toContain('Question 1 of 2');
     expect(el.textContent).toContain('Stem of q1');
     expect(el.querySelector('.tag')?.textContent).toContain('answer backed by the linked official page');
+    expect(el.querySelector('.qhead .owner')?.textContent?.trim()).toBe('Not owner-checked');
     expect(el.querySelector('[role=timer]')?.textContent?.trim()).toBe('24:00');
   });
 

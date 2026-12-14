@@ -25,7 +25,7 @@ public class QuestionRepository {
     public record Question(String id, String examId, String examVersion, String pool, String domainId,
             String domainName, String taskId, String taskName, String stem, RoleView role, String explanation,
             LabelView label, String evidenceHeading, boolean active, List<Choice> choices, SourceView source,
-            List<SourceView> evidence) {
+            List<SourceView> evidence, boolean ownerChecked) {
 
         public List<String> correctChoiceIds() {
             return choices.stream().filter(Choice::correct).map(Choice::id).toList();
@@ -46,7 +46,7 @@ public class QuestionRepository {
 
     private static final String SELECT = """
             SELECT q.id, q.exam_id, q.exam_version, q.pool, q.domain_id, d.name AS domain_name, q.task_id,
-                   t.name AS task_name, q.stem, q.role_title, q.role_text, q.explanation, q.active,
+                   t.name AS task_name, q.stem, q.role_title, q.role_text, q.explanation, q.active, q.owner_checked,
                    l.id AS label_id, l.title AS label_title, l.description AS label_description, l.evidence_heading
             FROM questions q
             JOIN labels l ON l.id = q.label_id
@@ -106,7 +106,7 @@ public class QuestionRepository {
                 rs.getString("role_title") == null ? null : new RoleView(rs.getString("role_title"), rs.getString("role_text")),
                 rs.getString("explanation"),
                 new LabelView(rs.getString("label_id"), rs.getString("label_title"), rs.getString("label_description")),
-                rs.getString("evidence_heading"), rs.getBoolean("active")));
+                rs.getString("evidence_heading"), rs.getBoolean("active"), rs.getBoolean("owner_checked")));
         if (rows.isEmpty()) {
             return List.of();
         }
@@ -120,14 +120,14 @@ public class QuestionRepository {
             out.add(new Question(r.id(), r.examId(), r.examVersion(), r.pool(), r.domainId(), r.domainName(),
                     r.taskId(), r.taskName(), r.stem(), r.role(), r.explanation(), r.label(), r.evidenceHeading(),
                     r.active(), choices.getOrDefault(r.id(), List.of()), src.isEmpty() ? null : src.get(0),
-                    s.getOrDefault("evidence", List.of())));
+                    s.getOrDefault("evidence", List.of()), r.ownerChecked()));
         }
         return out;
     }
 
     private record Row(String id, String examId, String examVersion, String pool, String domainId, String domainName,
             String taskId, String taskName, String stem, RoleView role, String explanation, LabelView label,
-            String evidenceHeading, boolean active) {
+            String evidenceHeading, boolean active, boolean ownerChecked) {
     }
 
     private Map<String, List<Choice>> choices(List<String> ids, boolean activeOnly) {

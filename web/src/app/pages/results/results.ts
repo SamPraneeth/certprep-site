@@ -4,12 +4,13 @@ import { Api } from '../../api/api';
 import { Attempt } from '../../api/models';
 import { duration } from '../../core/format';
 import { DayPipe } from '../../shared/day.pipe';
+import { OwnerCheck } from '../../shared/owner-check';
 import { QuestionLabel } from '../../shared/question-label';
 import { SourceLine } from '../../shared/source-line';
 
 @Component({
   selector: 'app-results',
-  imports: [RouterLink, DayPipe, QuestionLabel, SourceLine],
+  imports: [RouterLink, DayPipe, OwnerCheck, QuestionLabel, SourceLine],
   template: `
     @if (error()) {
       <div class="wrap pad"><h1>Result not found</h1><p>{{ error() }}</p><p><a routerLink="/">Back to all exams</a></p></div>
@@ -52,7 +53,7 @@ import { SourceLine } from '../../shared/source-line';
         @for (r of a.answers ?? []; track r.questionId; let i = $index) {
           <section class="rv">
             <p class="qhead"><span>Question {{ i + 1 }} · {{ r.domainName }}</span>
-              <span><app-question-label [label]="r.label" />
+              <span><app-question-label [label]="r.label" /> <app-owner-check [checked]="r.ownerChecked" />
                 @if (r.flagged) {<span class="verdict">Flagged</span>}
                 <span class="verdict" [class.ok]="r.correct" [class.no]="!r.correct">{{ r.correct ? 'Right' : 'Wrong' }}</span></span></p>
             @if (!r.stillInBank) {<p class="small">This question has since been taken out of the question bank.</p>}

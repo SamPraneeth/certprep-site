@@ -97,7 +97,7 @@ class QuestionController {
         List<ChoiceView> choices = new ArrayList<>(q.choiceViews());
         Collections.shuffle(choices, ThreadLocalRandom.current());
         return new QuestionView(q.id(), q.examId(), q.domainId(), q.domainName(), q.taskId(), q.taskName(), q.stem(),
-                q.role(), q.correctChoiceIds().size(), choices, q.label());
+                q.role(), q.correctChoiceIds().size(), choices, q.label(), q.ownerChecked());
     }
 
     private static List<QuestionView> views(List<Question> list) {

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { Attempt, Exam, Source } from '../../api/models';
 import { DayPipe } from '../../shared/day.pipe';
+import { ownerCheckSummary } from '../../shared/owner-check';
 
 @Component({
   selector: 'app-exam-hub',
@@ -62,6 +63,7 @@ import { DayPipe } from '../../shared/day.pipe';
             <a class="card row" [routerLink]="['/exams', e.id, 'sets', s.id]">
               <h3>{{ s.name }}</h3>
               <p>{{ s.questionCount }} questions · {{ s.minutes }} minutes</p>
+              <p><span class="tag owner" [class.warn]="s.ownerCheckedCount < s.questionCount">{{ summary(s.ownerCheckedCount, s.questionCount) }}</span></p>
               @if (s.description) {<p class="small">{{ s.description }}</p>}
             </a>
           }
@@ -117,6 +119,8 @@ export class ExamHub implements OnInit {
     });
     this.api.attempts(this.examId()).subscribe({ next: a => this.attempts.set(a), error: () => this.attempts.set([]) });
   }
+
+  protected readonly summary = ownerCheckSummary;
 
   protected factSource(role: string): Source | undefined {
     return this.exam()?.sources?.find(s => s.role === role && !!s.url);

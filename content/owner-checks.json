@@ -1,0 +1,4 @@
+{
+  "note": "Questions the site owner has spot-checked by hand. Every question not listed here shows as not owner-checked. Edit with: node tools/owner-check.mjs mark <question-id>",
+  "checked": []
+}

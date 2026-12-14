@@ -90,4 +90,12 @@ public final class ContentFiles {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record IfItHappens(String text, List<String> exams, Source source, String checkedOn) {
     }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record OwnerChecksFile(List<OwnerCheck> checked) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record OwnerCheck(String id, String on) {
+    }
 }

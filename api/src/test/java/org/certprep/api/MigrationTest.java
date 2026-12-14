@@ -27,7 +27,7 @@ class MigrationTest {
         List<String> versions = jdbc.queryForList(
                 "SELECT \"version\" FROM \"flyway_schema_history\" WHERE \"success\" AND \"version\" IS NOT NULL ORDER BY \"installed_rank\"",
                 String.class);
-        assertThat(versions).containsExactly("1", "2", "3");
+        assertThat(versions).containsExactly("1", "2", "3", "4");
     }
 
     @Value("${spring.flyway.baseline-on-migrate}")
@@ -51,7 +51,7 @@ class MigrationTest {
                 .load().migrate();
 
         assertThat(j.queryForList("SELECT \"version\" FROM \"flyway_schema_history\" WHERE \"success\" "
-                + "AND \"version\" IS NOT NULL ORDER BY \"installed_rank\"", String.class)).containsExactly("1", "2", "3");
+                + "AND \"version\" IS NOT NULL ORDER BY \"installed_rank\"", String.class)).containsExactly("1", "2", "3", "4");
         assertThat(j.queryForObject("SELECT \"type\" FROM \"flyway_schema_history\" WHERE \"version\" = '1'",
                 String.class)).as("V1 is recorded, not run again").isEqualTo("BASELINE");
         assertThat(j.queryForObject("SELECT COUNT(*) FROM exams", Integer.class)).isEqualTo(1);

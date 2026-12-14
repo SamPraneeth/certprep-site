@@ -232,7 +232,7 @@ public class AttemptService {
         var right = s.choices().stream().filter(SnapshotChoice::correct).map(SnapshotChoice::id).toList();
         return new AnswerReviewView(current.id(), s.domainId(), s.domainName(), s.taskName(), s.stem(), s.role(),
                 choices, picked, right, correct, flagged, current.active(), s.explanation(), s.label(), s.source(),
-                s.evidenceHeading(), s.evidence());
+                s.evidenceHeading(), s.evidence(), current.ownerChecked());
     }
 
     /** Answers saved before snapshots existed: shown from the current content. */
@@ -244,7 +244,7 @@ public class AttemptService {
         var right = shown.stream().filter(c -> c.correct() && c.active()).map(QuestionRepository.Choice::id).toList();
         return new AnswerReviewView(q.id(), q.domainId(), q.domainName(), q.taskName(), q.stem(), q.role(), choices,
                 picked, right, correct, flagged, q.active(), q.explanation(), q.label(), q.source(),
-                q.evidenceHeading(), q.evidence());
+                q.evidenceHeading(), q.evidence(), q.ownerChecked());
     }
 
     private static String text(Object o) {

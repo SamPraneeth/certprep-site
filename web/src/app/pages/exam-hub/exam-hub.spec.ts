@@ -40,6 +40,13 @@ describe('ExamHub', () => {
     expect(el.textContent).toContain('Test 1: 50%');
   });
 
+  it('says on each mock how many of its questions the site owner has checked', async () => {
+    const { el } = await render();
+    const cards = [...el.querySelectorAll('.list .card')] as HTMLElement[];
+    expect(cards[0].querySelector('.owner')?.textContent?.trim()).toBe('Not owner-checked yet');
+    expect(cards[1].querySelector('.owner')?.textContent?.trim()).toBe('3 of 14 questions owner-checked');
+  });
+
   it('says when the exam has retired and offers no new mock or practice', async () => {
     const { el } = await render({ ...claudeDetail, retiresOn: '2026-12-01', retired: true });
     expect(el.querySelector('.banner.warn')?.textContent).toContain('retired');
