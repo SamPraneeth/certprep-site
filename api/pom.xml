@@ -68,6 +68,18 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+      <!-- Lists every resolved dependency (test scope included) in target/bom.json for the
+           vulnerability scan in CI: ./mvnw cyclonedx:makeBom. Not bound to any build phase. -->
+      <plugin>
+        <groupId>org.cyclonedx</groupId>
+        <artifactId>cyclonedx-maven-plugin</artifactId>
+        <version>2.9.3</version>
+        <configuration>
+          <outputFormat>json</outputFormat>
+          <outputName>bom</outputName>
+          <includeTestScope>true</includeTestScope>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

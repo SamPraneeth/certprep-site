@@ -9,6 +9,7 @@ web/dist/
 web/.angular/
 web/node_modules/
 web/out-tsc/
+osv-results.json
 
 # Editors and OS
 .idea/

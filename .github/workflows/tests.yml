@@ -1,0 +1,76 @@
+# Runs the API and web tests on every push and pull request, then scans each side's
+# dependencies for known vulnerabilities and fails on any high or critical finding.
+# The API tests use an in-memory H2 database, so no MySQL server is needed here.
+# FullMockBalanceTest (part of the API tests) fails if a full mock exam drifts from the domain weights.
+# Actions are pinned to full commit SHAs; Dependabot (.github/dependabot.yml) proposes updates.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (./mvnw test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: chmod +x mvnw
+      - run: ./mvnw -B -ntp test
+
+      # Java dependency scan: Maven lists every resolved dependency (test scope included)
+      # in target/bom.json, OSV-Scanner checks it against osv.dev (no key or secret needed),
+      # and osv-gate.mjs fails the job on any high or critical finding.
+      - name: Test the scan gate script
+        run: node --test ../.github/scripts/*.test.mjs
+      - name: List resolved dependencies (CycloneDX)
+        run: ./mvnw -B -ntp cyclonedx:makeBom
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.27'
+          cache: false
+      - name: Install OSV-Scanner
+        # The Go checksum database verifies this exact version.
+        run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
+      - name: Scan Java dependencies (OSV-Scanner)
+        run: |
+          set +e
+          "$(go env GOPATH)/bin/osv-scanner" scan source -L target/bom.json --format json --output osv-results.json
+          code=$?
+          set -e
+          # 0 = no findings, 1 = findings (judged by severity below); anything else is a scanner error.
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+            echo "OSV-Scanner failed with exit code $code"
+            exit "$code"
+          fi
+          node ../.github/scripts/osv-gate.mjs osv-results.json
+
+  web:
+    name: Web (npm test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      # npm dependency scan: fails on any high or critical advisory, dev dependencies included.
+      - name: Scan npm dependencies (npm audit)
+        run: npm audit --audit-level=high

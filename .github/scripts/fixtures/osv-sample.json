@@ -1,0 +1,356 @@
+{
+ "results": [
+  {
+   "source": {
+    "path": "bom.json",
+    "type": "sbom"
+   },
+   "packages": [
+    {
+     "package": {
+      "name": "org.apache.logging.log4j:log4j-core",
+      "version": "2.14.1",
+      "ecosystem": "Maven",
+      "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"
+     },
+     "vulnerabilities": [
+      {
+       "id": "GHSA-3pxv-7cmr-fjr4",
+       "aliases": [
+        "CVE-2026-34480"
+       ],
+       "summary": "Apache Log4j Core: Silent log event loss in XmlLayout due to unescaped XML 1.0 forbidden characters",
+       "severity": [
+        {
+         "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:L/SA:N",
+         "type": "CVSS_V4"
+        }
+       ],
+       "database_specific": {
+        "severity": "MODERATE"
+       },
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0-alpha1"
+            },
+            {
+             "fixed": "2.25.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "3.0.0-alpha1"
+            },
+            {
+             "last_affected": "3.0.0-beta3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "GHSA-jfh8-c2jp-5v3q",
+       "aliases": [
+        "CVE-2021-44228"
+       ],
+       "summary": "Remote code injection in Log4j",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H/E:H",
+         "type": "CVSS_V3"
+        }
+       ],
+       "database_specific": {
+        "severity": "CRITICAL"
+       },
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.13.0"
+            },
+            {
+             "fixed": "2.15.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0-beta9"
+            },
+            {
+             "fixed": "2.3.1"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.apache.logging.log4j:log4j-core",
+          "purl": "pkg:maven/org.apache.logging.log4j/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.4"
+            },
+            {
+             "fixed": "2.12.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "com.guicedee.services:log4j-core",
+          "purl": "pkg:maven/com.guicedee.services/log4j-core"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "last_affected": "1.2.1.2-jre17"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.xbib.elasticsearch:log4j",
+          "purl": "pkg:maven/org.xbib.elasticsearch/log4j"
+         },
+         "ranges": []
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "uk.co.nichesolutions.logging.log4j:log4j-core",
+          "purl": "pkg:maven/uk.co.nichesolutions.logging.log4j/log4j-core"
+         },
+         "ranges": []
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.8.0"
+            },
+            {
+             "fixed": "1.9.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.10.0"
+            },
+            {
+             "fixed": "1.10.8"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "1.11.0"
+            },
+            {
+             "fixed": "1.11.10"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.ops4j.pax.logging:pax-logging-log4j2",
+          "purl": "pkg:maven/org.ops4j.pax.logging/pax-logging-log4j2"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.0.0"
+            },
+            {
+             "fixed": "2.0.11"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "groups": [
+      {
+       "ids": [
+        "GHSA-3pxv-7cmr-fjr4"
+       ],
+       "aliases": [
+        "CVE-2026-34480",
+        "GHSA-3pxv-7cmr-fjr4"
+       ],
+       "max_severity": "6.9"
+      },
+      {
+       "ids": [
+        "GHSA-jfh8-c2jp-5v3q"
+       ],
+       "aliases": [
+        "CVE-2021-44228",
+        "GHSA-jfh8-c2jp-5v3q"
+       ],
+       "max_severity": "10.0"
+      }
+     ]
+    },
+    {
+     "package": {
+      "name": "org.yaml:snakeyaml",
+      "version": "1.33",
+      "ecosystem": "Maven",
+      "purl": "pkg:maven/org.yaml/snakeyaml@1.33"
+     },
+     "vulnerabilities": [
+      {
+       "id": "GHSA-mjmj-j48q-9wg2",
+       "aliases": [
+        "CVE-2022-1471"
+       ],
+       "summary": "SnakeYaml Constructor Deserialization Remote Code Execution",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:L",
+         "type": "CVSS_V3"
+        }
+       ],
+       "database_specific": {
+        "severity": "HIGH"
+       },
+       "affected": [
+        {
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.yaml:snakeyaml",
+          "purl": "pkg:maven/org.yaml/snakeyaml"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "groups": [
+      {
+       "ids": [
+        "GHSA-mjmj-j48q-9wg2"
+       ],
+       "aliases": [
+        "CVE-2022-1471",
+        "GHSA-mjmj-j48q-9wg2"
+       ],
+       "max_severity": "8.3"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
