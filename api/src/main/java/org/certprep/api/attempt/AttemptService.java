@@ -18,7 +18,6 @@ import org.certprep.api.question.QuestionRepository;
 import org.certprep.api.question.QuestionRepository.Filter;
 import org.certprep.api.question.QuestionRepository.Question;
 import org.certprep.api.web.ApiErrors.BadRequest;
-import org.certprep.api.web.ApiErrors.Conflict;
 import org.certprep.api.web.ApiErrors.NotFound;
 import org.certprep.api.web.Views.ChoiceView;
 import org.certprep.api.web.Views.AnswerReviewView;
@@ -77,10 +76,7 @@ public class AttemptService {
             throw new BadRequest("mode must be exam or practice");
         }
         ExamView exam = exams.find(req.examId()).orElseThrow(() -> new NotFound("No exam called " + req.examId()));
-        if (exam.retiresOn() != null && !java.time.LocalDate.parse(exam.retiresOn()).isAfter(java.time.LocalDate.now())) {
-            throw new Conflict("This exam version retired on " + exam.retiresOn()
-                    + ", so it takes no new attempts. Earlier results can still be viewed.", "exam-retired");
-        }
+        exam.requireOpen();
 
         Map<String, Question> allowed;
         if ("exam".equals(req.mode())) {

@@ -335,7 +335,7 @@ class ApiTest {
         Number oldId = JsonPath.read(postJson("/api/attempts", request, 201), "$.id");
 
         jdbc.update("UPDATE exams SET retires_on = ? WHERE id = 'clf-c02'", java.sql.Date.valueOf(
-                java.time.LocalDate.now().minusDays(1)));
+                java.time.LocalDate.now(java.time.ZoneOffset.UTC)));
 
         String refused = postJson("/api/attempts", request, 409);
         assertThat((String) JsonPath.read(refused, "$.message")).contains("retired");
@@ -353,6 +353,33 @@ class ApiTest {
         Map<String, Object> request = new LinkedHashMap<>(Map.of("examId", "clf-c02", "mode", "practice",
                 "domainId", "2", "seconds", 10, "answers", List.of(answer(q, rightChoices(q)))));
         postJson("/api/attempts", request, 201);
+    }
+
+    @Test
+    @Transactional
+    void aRetiredExamServesNoMockOrPracticeQuestionsAndSaysSo() throws Exception {
+        jdbc.update("UPDATE exams SET retires_on = ? WHERE id = 'clf-c02'", java.sql.Date.valueOf(
+                java.time.LocalDate.now(java.time.ZoneOffset.UTC)));
+        mvc.perform(get("/api/exams/clf-c02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.retired").value(true));
+        String set = jdbc.queryForObject("SELECT id FROM question_sets WHERE exam_id = 'clf-c02' ORDER BY id LIMIT 1",
+                String.class);
+        mvc.perform(get("/api/exams/clf-c02/sets/" + set + "/questions"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("exam-retired"));
+        mvc.perform(get("/api/exams/clf-c02/domains/2/practice"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("exam-retired"));
+    }
+
+    @Test
+    @Transactional
+    void anExamRetiringTomorrowIsStillOpen() throws Exception {
+        jdbc.update("UPDATE exams SET retires_on = ? WHERE id = 'clf-c02'", java.sql.Date.valueOf(
+                java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1)));
+        mvc.perform(get("/api/exams/clf-c02")).andExpect(jsonPath("$.retired").value(false));
+        mvc.perform(get("/api/exams/clf-c02/domains/2/practice")).andExpect(status().isOk());
     }
 
     // ---------- exam day ----------

@@ -33,13 +33,22 @@ public final class Views {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ExamView(String id, String vendor, String name, String shortName, String code, String version,
-            String effectiveOn, String retiresOn, String retiresNote, String level, int minutes, Integer questionCount,
+            String effectiveOn, String retiresOn, String retiresNote, boolean retired, String level, int minutes,
+            Integer questionCount,
             Integer scoredCount, String questionCountNote, String passing, String price, String delivery,
             String questionTypes, String factsCheckedOn, EligibilityView eligibility, List<DomainView> domains,
             List<SetView> sets, List<SourceView> sources) {
 
+        /** Refuses new questions and attempts once the exam version has retired. Past results stay readable. */
+        public void requireOpen() {
+            if (retired) {
+                throw new org.certprep.api.web.ApiErrors.Conflict("This exam version retired on " + retiresOn
+                        + ", so it takes no new attempts. Earlier results can still be viewed.", "exam-retired");
+            }
+        }
+
         public ExamView withDetail(List<DomainView> d, List<SetView> s, List<SourceView> src) {
-            return new ExamView(id, vendor, name, shortName, code, version, effectiveOn, retiresOn, retiresNote, level,
+            return new ExamView(id, vendor, name, shortName, code, version, effectiveOn, retiresOn, retiresNote, retired, level,
                     minutes, questionCount, scoredCount, questionCountNote, passing, price, delivery, questionTypes,
                     factsCheckedOn, eligibility, d, s, src);
         }

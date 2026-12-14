@@ -116,6 +116,29 @@ class ContentLoaderTest {
                 "http://academy.claude.com/");
     }
 
+    @Test
+    @Transactional
+    void aSetThatNamesAQuestionNotShownStopsTheLoad(@TempDir Path tmp) throws Exception {
+        copy(Path.of(contentDir).toAbsolutePath().normalize(), tmp);
+        Path file = tmp.resolve("questions/ccao-f.json");
+        String text = Files.readString(file);
+        int at = text.indexOf("\"id\": \"ccaof-medium-01\"");
+        int status = text.indexOf("\"status\": \"checked\"", at);
+        assertThat(at).isPositive();
+        assertThat(status).isGreaterThan(at);
+        Files.writeString(file, text.substring(0, status) + "\"status\": \"draft\""
+                + text.substring(status + "\"status\": \"checked\"".length()));
+        assertThatThrownBy(new ContentLoader(jdbc, tmp.toString())::load).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ccaof-medium-01");
+    }
+
+    @Test
+    @Transactional
+    void anEligibilitySourceThatIsNotHttpsStopsTheLoad(@TempDir Path tmp) throws Exception {
+        assertLoadRefuses(tmp, "catalog.json", "\"https://anthropic-partners.skilljar.com/page/certification-eligibility\"",
+                "\"http://anthropic-partners.skilljar.com/page/certification-eligibility\"", "http://anthropic-partners");
+    }
+
     private void assertLoadRefuses(Path tmp, String file, String from, String to, String expectedInMessage)
             throws Exception {
         copy(Path.of(contentDir).toAbsolutePath().normalize(), tmp);

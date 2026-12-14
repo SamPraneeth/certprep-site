@@ -35,4 +35,16 @@ describe('Practice', () => {
     await fixture.whenStable();
     expect(navigate).toHaveBeenCalledWith(['/results', 7]);
   });
+
+  it('says why when the exam has retired', async () => {
+    const { fixture, http, el } = setup(Practice);
+    fixture.componentRef.setInput('examId', 'ccao-f');
+    fixture.componentRef.setInput('domainId', '1');
+    fixture.detectChanges();
+    http.expectOne('/api/exams/ccao-f/domains/1/practice?count=10').flush(
+      { message: 'This exam version retired on 2026-12-01, so it takes no new attempts.', code: 'exam-retired' },
+      { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('retired on 2026-12-01');
+  });
 });

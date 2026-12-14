@@ -14,6 +14,7 @@ import org.certprep.api.question.QuestionRepository.Question;
 import org.certprep.api.web.ApiErrors.BadRequest;
 import org.certprep.api.web.ApiErrors.NotFound;
 import org.certprep.api.web.Views.ChoiceView;
+import org.certprep.api.web.Views.ExamView;
 import org.certprep.api.web.Views.CheckView;
 import org.certprep.api.web.Views.QuestionView;
 import org.certprep.api.web.Views.SetQuestionsView;
@@ -48,7 +49,7 @@ class QuestionController {
 
     @GetMapping("/api/exams/{examId}/sets/{setId}/questions")
     SetQuestionsView bySet(@PathVariable String examId, @PathVariable String setId) {
-        requireExam(examId);
+        requireExam(examId).requireOpen();
         SetView set = exams.set(examId, setId).orElseThrow(() -> new NotFound("No set called " + setId));
         List<Question> list = new ArrayList<>(questions.find(
                 new Filter(examId, null, null, null, exams.setQuestionIds(examId, setId), true)));
@@ -59,7 +60,7 @@ class QuestionController {
     @GetMapping("/api/exams/{examId}/domains/{domainId}/practice")
     List<QuestionView> practice(@PathVariable String examId, @PathVariable String domainId,
             @RequestParam(required = false) String task, @RequestParam(defaultValue = "10") int count) {
-        requireExam(examId);
+        requireExam(examId).requireOpen();
         exams.domain(examId, domainId).orElseThrow(() -> new NotFound("No domain " + domainId + " in " + examId));
         if (count < 1 || count > MAX_PRACTICE) {
             throw new BadRequest("count must be between 1 and " + MAX_PRACTICE);
@@ -87,8 +88,8 @@ class QuestionController {
                 q.evidenceHeading(), q.evidence());
     }
 
-    private void requireExam(String examId) {
-        exams.find(examId).orElseThrow(() -> new NotFound("No exam called " + examId));
+    private ExamView requireExam(String examId) {
+        return exams.find(examId).orElseThrow(() -> new NotFound("No exam called " + examId));
     }
 
     /** Public view of a question: choices in a fresh random order, no answer key. */

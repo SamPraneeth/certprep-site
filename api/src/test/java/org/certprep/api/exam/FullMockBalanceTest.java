@@ -67,6 +67,9 @@ class FullMockBalanceTest {
                         .andReturn().getResponse().getContentAsString();
                 List<String> served = JsonPath.read(body, "$.questions[*].domainId");
                 assertThat(served).as("%s %s questions", examId, setId).isNotEmpty();
+                if (examId.equals("ccao-f")) {
+                    assertThat(served).as("%s %s questions", examId, setId).hasSize(70);
+                }
                 Map<String, Integer> actual = new LinkedHashMap<>();
                 weights.keySet().forEach(d -> actual.put(d, 0));
                 served.forEach(d -> actual.merge(d, 1, Integer::sum));

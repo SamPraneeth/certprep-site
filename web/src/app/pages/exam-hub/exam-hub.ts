@@ -52,6 +52,10 @@ import { DayPipe } from '../../shared/day.pipe';
           <p class="small">Exam facts last checked {{ e.factsCheckedOn | day }}. Confirm them with {{ e.vendor }} before you book.</p>
         }
 
+        @if (e.retired) {
+          <div class="banner warn" role="note">This exam version retired@if (e.retiresOn) { on {{ e.retiresOn | day }}}, so it
+            takes no new mock exams or practice. Earlier results can still be opened.</div>
+        } @else {
         <h2>Mock exams</h2>
         <div class="list">
           @for (s of e.sets ?? []; track s.id) {
@@ -73,6 +77,7 @@ import { DayPipe } from '../../shared/day.pipe';
             </a>
           }
         </div>
+        }
 
         @if (attempts().length) {
           <h2>Your recent attempts</h2>

@@ -39,6 +39,8 @@ export interface Exam {
   effectiveOn?: string;
   retiresOn?: string;
   retiresNote?: string;
+  /** True from the retirement day on: the API then serves no new mock or practice questions. */
+  retired?: boolean;
   level?: string;
   minutes: number;
   questionCount?: number;

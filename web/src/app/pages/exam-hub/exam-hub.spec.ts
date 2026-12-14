@@ -3,11 +3,11 @@ import { attempt, claudeDetail } from '../../testing/fixtures';
 import { setup } from '../../testing/setup';
 
 describe('ExamHub', () => {
-  async function render() {
+  async function render(detail = claudeDetail) {
     const s = setup(ExamHub);
     s.fixture.componentRef.setInput('examId', 'ccao-f');
     s.fixture.detectChanges();
-    s.http.expectOne('/api/exams/ccao-f').flush(claudeDetail);
+    s.http.expectOne('/api/exams/ccao-f').flush(detail);
     s.http.expectOne('/api/attempts?examId=ccao-f').flush([{ ...attempt, answers: undefined }]);
     await s.fixture.whenStable();
     return s;
@@ -38,5 +38,14 @@ describe('ExamHub', () => {
     expect(links).toContain('/exams/ccao-f/practice/1');
     expect(el.textContent).toContain('70 questions');
     expect(el.textContent).toContain('Test 1: 50%');
+  });
+
+  it('says when the exam has retired and offers no new mock or practice', async () => {
+    const { el } = await render({ ...claudeDetail, retiresOn: '2026-12-01', retired: true });
+    expect(el.querySelector('.banner.warn')?.textContent).toContain('retired');
+    const links = [...el.querySelectorAll('a')].map(a => a.getAttribute('href'));
+    expect(links).not.toContain('/exams/ccao-f/sets/full1');
+    expect(links).not.toContain('/exams/ccao-f/practice/1');
+    expect(links).toContain('/results/7');
   });
 });

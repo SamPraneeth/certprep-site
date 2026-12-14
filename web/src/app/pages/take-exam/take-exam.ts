@@ -2,6 +2,7 @@ import { Component, computed, inject, input, OnDestroy, OnInit, signal } from '@
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { answeredCount, clearRun, ExamRun, loadRun, saveRun, startRun, tick, toAttemptRequest } from '../../core/exam-run';
+import { retiredReason } from '../../core/errors';
 import { clock } from '../../core/format';
 import { QuestionLabel } from '../../shared/question-label';
 import { QuestionView } from '../../shared/question-view';
@@ -15,6 +16,8 @@ import { QuestionView } from '../../shared/question-view';
       <div class="wrap pad"><p class="banner warn" role="alert">{{ error() }}</p>
         @if (stale()) {
           <p><button type="button" class="main" (click)="startOver()">Start over</button></p>
+        } @else if (retired() && run()) {
+          <p><button type="button" (click)="discard()">Discard this exam</button></p>
         } @else if (!run()) {
           <p><a [routerLink]="['/exams', examId()]">Back to the exam</a></p>
         }
@@ -90,6 +93,8 @@ export class TakeExam implements OnInit, OnDestroy {
   /** The saved exam no longer matches the question bank, so it can only be started again. */
   protected readonly stale = signal(false);
   protected readonly timeUp = signal(false);
+  /** The exam version retired while this run was open, so it can't be saved, only discarded. */
+  protected readonly retired = signal(false);
   protected readonly answered = computed(() => (this.run() ? answeredCount(this.run()!) : 0));
   protected readonly unanswered = computed(() => (this.run()?.questions.length ?? 0) - this.answered());
   protected readonly flagged = computed(() => Object.values(this.run()?.flags ?? {}).filter(Boolean).length);
@@ -116,7 +121,8 @@ export class TakeExam implements OnInit, OnDestroy {
         }
         this.begin(startRun(this.examId(), data));
       },
-      error: err => this.error.set(err.status === 404 ? 'There is no such mock exam.' : 'Couldn\'t reach the API.'),
+      error: err => this.error.set(retiredReason(err)
+        ?? (err.status === 404 ? 'There is no such mock exam.' : 'Couldn\'t reach the API.')),
     });
   }
 
@@ -165,6 +171,13 @@ export class TakeExam implements OnInit, OnDestroy {
     this.load();
   }
 
+  protected discard() {
+    const run = this.run();
+    clearInterval(this.timer);
+    if (run) clearRun(localStorage, run.examId, run.setId);
+    this.router.navigate(['/exams', this.examId()]);
+  }
+
   protected go(pos: number) {
     this.update({ ...this.run()!, pos });
     this.view.set('question');
@@ -172,8 +185,12 @@ export class TakeExam implements OnInit, OnDestroy {
   }
 
   protected submit(timeUp: boolean) {
-    const run = this.run();
-    if (!run || this.submitting()) return;
+    const current = this.run();
+    if (!current || this.submitting()) return;
+    // Count the clock up to now, so a retry after a failed save sends the time really used.
+    this.update(tick(current));
+    const run = this.run()!;
+    timeUp = timeUp || run.remainingSeconds <= 0;
     this.submitting.set(true);
     if (timeUp) this.timeUp.set(true);
     this.error.set('');
@@ -193,10 +210,14 @@ export class TakeExam implements OnInit, OnDestroy {
           return;
         }
         this.view.set('review');
-        if (code === 'exam-retired' && typeof err.error?.message === 'string') {
-          this.error.set(err.error.message + ' Your answers are still kept in this browser.');
+        const retired = retiredReason(err);
+        if (retired) {
+          this.retired.set(true);
+          this.error.set(retired + ' Your answers are still kept in this browser until you discard them.');
           return;
         }
+        // Keep the clock running while the person retries; once time is up it stays at zero.
+        if (!timeUp) this.timer = setInterval(() => this.onTick(), 1000);
         this.error.set('Couldn\'t save your exam. Your answers are still kept in this browser. Check that the API is running, then press Submit exam again.');
       },
     });

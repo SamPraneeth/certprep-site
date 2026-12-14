@@ -2,6 +2,7 @@ import { Component, computed, inject, input, OnInit, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { AnswerInput, CheckResult, Question } from '../../api/models';
+import { retiredReason } from '../../core/errors';
 import { QuestionLabel } from '../../shared/question-label';
 import { QuestionView } from '../../shared/question-view';
 import { SourceLine } from '../../shared/source-line';
@@ -71,7 +72,8 @@ export class Practice implements OnInit {
         this.loaded.set(true);
         this.started = Date.now();
       },
-      error: err => this.error.set(err.status === 404 ? 'There is no such domain.' : 'Couldn\'t reach the API.'),
+      error: err => this.error.set(retiredReason(err)
+        ?? (err.status === 404 ? 'There is no such domain.' : 'Couldn\'t reach the API.')),
     });
   }
 

@@ -128,6 +128,54 @@ describe('TakeExam', () => {
     expect(localStorage.getItem('certprep.run.ccao-f.t1')).not.toBeNull();
   });
 
+  it('lets a retired exam be discarded so it no longer reopens', async () => {
+    const s = await start();
+    await toReview(s);
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    s.http.expectOne('/api/attempts').flush(
+      { message: 'This exam version retired on 2026-12-01, so it takes no new attempts.', code: 'exam-retired' },
+      { status: 409, statusText: 'Conflict' });
+    await s.fixture.whenStable();
+    click(buttonByText(s.el, 'Discard this exam'));
+    await s.fixture.whenStable();
+    expect(localStorage.getItem('certprep.run.ccao-f.t1')).toBeNull();
+    expect(s.navigate).toHaveBeenCalledWith(['/exams', 'ccao-f']);
+  });
+
+  it('says why when the exam has retired before it starts', async () => {
+    const s = setup(TakeExam);
+    s.fixture.componentRef.setInput('examId', 'ccao-f');
+    s.fixture.componentRef.setInput('setId', 't1');
+    s.fixture.detectChanges();
+    s.http.expectOne('/api/exams/ccao-f/sets/t1/questions').flush(
+      { message: 'This exam version retired on 2026-12-01, so it takes no new attempts.', code: 'exam-retired' },
+      { status: 409, statusText: 'Conflict' });
+    await s.fixture.whenStable();
+    expect(s.el.textContent).toContain('retired on 2026-12-01');
+    expect(s.el.querySelector('a')?.textContent).toContain('Back to the exam');
+  });
+
+  it('sends the time actually used when a failed submit is retried after the deadline', async () => {
+    const s = await start();
+    await toReview(s);
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    s.http.expectOne('/api/attempts').flush(null, { status: 0, statusText: 'Unknown Error' });
+    await s.fixture.whenStable();
+    const later = Date.now() + 2 * 3600 * 1000;
+    const now = vi.spyOn(Date, 'now').mockReturnValue(later);
+    try {
+      click(buttonByText(s.el, 'Submit exam'));
+      await s.fixture.whenStable();
+      const retry = s.http.expectOne('/api/attempts').request.body;
+      expect(retry.timeUp).toBe(true);
+      expect(retry.seconds).toBe(1440);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('keeps the clock running across a reload and submits as time up once the deadline has passed', async () => {
     const run = {
       examId: 'ccao-f', setId: 't1', setName: 'Test 1', questions: setQuestions.questions,

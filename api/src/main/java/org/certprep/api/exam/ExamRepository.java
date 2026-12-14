@@ -3,6 +3,8 @@ package org.certprep.api.exam;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -104,11 +106,20 @@ public class ExamRepository {
                 rs.getString("not_eligible_text"), rs.getString("not_eligible_label"), rs.getString("not_eligible_url"));
         return new ExamView(rs.getString("id"), rs.getString("vendor"), rs.getString("name"),
                 rs.getString("short_name"), rs.getString("code"), rs.getString("version"), date(rs, "effective_on"),
-                date(rs, "retires_on"), rs.getString("retires_note"), rs.getString("level_name"), rs.getInt("minutes"),
+                date(rs, "retires_on"), rs.getString("retires_note"), retired(rs.getDate("retires_on")),
+                rs.getString("level_name"), rs.getInt("minutes"),
                 (Integer) rs.getObject("question_count"), (Integer) rs.getObject("scored_count"),
                 rs.getString("question_count_note"), rs.getString("passing"), rs.getString("price"),
                 rs.getString("delivery"), rs.getString("question_types"), date(rs, "facts_checked_on"), eligibility,
                 null, null, null);
+    }
+
+    /**
+     * An exam retires at the start of its retirement day, counted in UTC so the answer doesn't depend on where
+     * the server runs.
+     */
+    static boolean retired(Date retiresOn) {
+        return retiresOn != null && !retiresOn.toLocalDate().isAfter(LocalDate.now(ZoneOffset.UTC));
     }
 
     static String date(ResultSet rs, String column) throws SQLException {
