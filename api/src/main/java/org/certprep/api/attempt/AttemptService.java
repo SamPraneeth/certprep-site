@@ -1,0 +1,232 @@
+package org.certprep.api.attempt;
+
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.certprep.api.exam.ExamRepository;
+import org.certprep.api.question.QuestionRepository;
+import org.certprep.api.question.QuestionRepository.Filter;
+import org.certprep.api.question.QuestionRepository.Question;
+import org.certprep.api.web.ApiErrors.BadRequest;
+import org.certprep.api.web.ApiErrors.NotFound;
+import org.certprep.api.web.Views.ChoiceView;
+import org.certprep.api.web.Views.AnswerReviewView;
+import org.certprep.api.web.Views.AttemptView;
+import org.certprep.api.web.Views.DomainResultView;
+import org.certprep.api.web.Views.DomainView;
+import org.certprep.api.web.Views.ExamView;
+import org.certprep.api.web.Views.SetView;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Checks a finished attempt, scores it on the server and saves it. */
+@Service
+public class AttemptService {
+
+    static final int MAX_PRACTICE_ANSWERS = 50;
+
+    private final JdbcTemplate jdbc;
+    private final ExamRepository exams;
+    private final QuestionRepository questions;
+
+    public AttemptService(JdbcTemplate jdbc, ExamRepository exams, QuestionRepository questions) {
+        this.jdbc = jdbc;
+        this.exams = exams;
+        this.questions = questions;
+    }
+
+    @Transactional
+    public long save(AttemptRequest req) {
+        if (!"exam".equals(req.mode()) && !"practice".equals(req.mode())) {
+            throw new BadRequest("mode must be exam or practice");
+        }
+        ExamView exam = exams.find(req.examId()).orElseThrow(() -> new NotFound("No exam called " + req.examId()));
+
+        Map<String, Question> allowed;
+        if ("exam".equals(req.mode())) {
+            if (req.setId() == null) {
+                throw new BadRequest("An exam attempt needs setId");
+            }
+            exams.set(exam.id(), req.setId()).orElseThrow(() -> new NotFound("No set called " + req.setId()));
+            allowed = QuestionRepository.byId(questions.find(
+                    new Filter(exam.id(), null, null, exams.setPools(exam.id(), req.setId()), null, true)));
+        } else {
+            if (req.domainId() == null) {
+                throw new BadRequest("A practice attempt needs domainId");
+            }
+            exams.domain(exam.id(), req.domainId())
+                    .orElseThrow(() -> new NotFound("No domain " + req.domainId() + " in " + exam.id()));
+            if (req.answers().isEmpty() || req.answers().size() > MAX_PRACTICE_ANSWERS) {
+                throw new BadRequest("A practice attempt needs 1 to " + MAX_PRACTICE_ANSWERS + " answers");
+            }
+            allowed = QuestionRepository.byId(questions.find(new Filter(exam.id(), req.domainId(), null, null,
+                    req.answers().stream().map(AttemptRequest.Answer::questionId).toList(), true)));
+        }
+
+        // Answers in the order they were shown; in an exam, questions left out count as unanswered.
+        Map<String, AttemptRequest.Answer> answers = new LinkedHashMap<>();
+        for (AttemptRequest.Answer a : req.answers()) {
+            Question q = allowed.get(a.questionId());
+            if (q == null) {
+                throw new BadRequest("Question " + a.questionId() + " is not part of this attempt");
+            }
+            if (answers.put(a.questionId(), a) != null) {
+                throw new BadRequest("Question " + a.questionId() + " is answered twice");
+            }
+            Set<String> choiceIds = new HashSet<>(q.choices().stream().map(QuestionRepository.Choice::id).toList());
+            if (!choiceIds.containsAll(a.chosen())) {
+                throw new BadRequest("A chosen answer does not belong to question " + a.questionId());
+            }
+        }
+        if ("exam".equals(req.mode())) {
+            for (String id : allowed.keySet()) {
+                answers.putIfAbsent(id, new AttemptRequest.Answer(id, List.of(), false));
+            }
+        }
+
+        List<Scorer.Item> items = answers.values().stream().map(a -> {
+            Question q = allowed.get(a.questionId());
+            return new Scorer.Item(q.id(), q.domainId(), new HashSet<>(q.correctChoiceIds()), new HashSet<>(a.chosen()));
+        }).toList();
+        Scorer.Result result = Scorer.score(items);
+
+        var key = new GeneratedKeyHolder();
+        jdbc.update(con -> {
+            PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO attempts (exam_id, exam_version, mode, set_id, domain_id, correct, total, seconds,
+                                          time_up, finished_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, Statement.RETURN_GENERATED_KEYS);
+            ps.setString(1, exam.id());
+            ps.setString(2, exam.version());
+            ps.setString(3, req.mode());
+            ps.setString(4, "exam".equals(req.mode()) ? req.setId() : null);
+            ps.setString(5, "practice".equals(req.mode()) ? req.domainId() : null);
+            ps.setInt(6, result.correct());
+            ps.setInt(7, result.total());
+            ps.setInt(8, req.seconds());
+            ps.setBoolean(9, req.isTimeUp());
+            ps.setTimestamp(10, Timestamp.from(Instant.now()));
+            return ps;
+        }, key);
+        long attemptId = key.getKey().longValue();
+
+        for (Scorer.DomainScore d : result.domains()) {
+            jdbc.update("INSERT INTO attempt_domains (attempt_id, domain_id, correct, total) VALUES (?, ?, ?, ?)",
+                    attemptId, d.domainId(), d.correct(), d.total());
+        }
+        int order = 0;
+        for (Scorer.Scored s : result.items()) {
+            String qid = s.item().questionId();
+            jdbc.update("INSERT INTO attempt_answers (attempt_id, question_id, sort_order, is_correct, flagged) "
+                    + "VALUES (?, ?, ?, ?, ?)", attemptId, qid, order++, s.correct(), answers.get(qid).isFlagged());
+            for (String choiceId : new LinkedHashSet<>(answers.get(qid).chosen())) {
+                jdbc.update("INSERT INTO attempt_answer_choices (attempt_id, question_id, choice_id) VALUES (?, ?, ?)",
+                        attemptId, qid, choiceId);
+            }
+        }
+        return attemptId;
+    }
+
+    public Optional<AttemptView> find(long id) {
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT * FROM attempts WHERE id = ?", id);
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, Object> a = rows.get(0);
+        String examId = (String) a.get("exam_id");
+        ExamView exam = exams.find(examId).orElseThrow();
+        Map<String, DomainView> domains = new LinkedHashMap<>();
+        exams.domains(examId).forEach(d -> domains.put(d.id(), d));
+
+        List<DomainResultView> domainResults = new ArrayList<>();
+        Map<String, int[]> tallies = new HashMap<>();
+        jdbc.query("SELECT domain_id, correct, total FROM attempt_domains WHERE attempt_id = ?", rs -> {
+            tallies.put(rs.getString("domain_id"), new int[] {rs.getInt("correct"), rs.getInt("total")});
+        }, id);
+        for (DomainView d : domains.values()) {
+            int[] t = tallies.get(d.id());
+            if (t != null) {
+                domainResults.add(new DomainResultView(d.id(), d.name(), t[0], t[1], percent(t[0], t[1])));
+            }
+        }
+
+        Map<String, List<String>> chosen = new HashMap<>();
+        jdbc.query("SELECT question_id, choice_id FROM attempt_answer_choices WHERE attempt_id = ? ORDER BY choice_id",
+                rs -> {
+                    chosen.computeIfAbsent(rs.getString("question_id"), k -> new ArrayList<>()).add(rs.getString("choice_id"));
+                }, id);
+        List<Map<String, Object>> answerRows = jdbc.queryForList(
+                "SELECT question_id, is_correct, flagged FROM attempt_answers WHERE attempt_id = ? ORDER BY sort_order", id);
+        Map<String, Question> qs = QuestionRepository.byId(questions.find(new Filter(null, null, null, null,
+                answerRows.stream().map(r -> (String) r.get("question_id")).toList(), false)));
+        List<AnswerReviewView> answers = new ArrayList<>();
+        for (Map<String, Object> r : answerRows) {
+            Question q = qs.get((String) r.get("question_id"));
+            // Review shows choices in a fixed order that hides which one is right (ordered by opaque id).
+            // Answers since taken out of the bank are shown only if this attempt picked them.
+            List<String> picked = chosen.getOrDefault(q.id(), List.of());
+            var shown = q.choices().stream().filter(c -> c.active() || picked.contains(c.id())).toList();
+            var choices = shown.stream().map(c -> new ChoiceView(c.id(), c.text()))
+                    .sorted((x, y) -> x.id().compareTo(y.id())).toList();
+            var right = shown.stream().filter(c -> c.correct() && c.active()).map(QuestionRepository.Choice::id).toList();
+            answers.add(new AnswerReviewView(q.id(), q.domainId(), q.domainName(), q.taskName(), q.stem(), q.role(),
+                    choices, picked, right, bool(r.get("is_correct")),
+                    bool(r.get("flagged")), q.active(), q.explanation(), q.label(), q.source(), q.evidenceHeading(),
+                    q.evidence()));
+        }
+
+        String setId = (String) a.get("set_id");
+        String domainId = (String) a.get("domain_id");
+        String setName = setId == null ? null : exams.set(examId, setId).map(SetView::name).orElse(setId);
+        String domainName = domainId == null ? null : Optional.ofNullable(domains.get(domainId)).map(DomainView::name).orElse(domainId);
+        int correct = ((Number) a.get("correct")).intValue();
+        int total = ((Number) a.get("total")).intValue();
+        return Optional.of(new AttemptView(id, examId, exam.name(), (String) a.get("exam_version"),
+                (String) a.get("mode"), setId, setName, domainId, domainName, correct, total, percent(correct, total),
+                ((Number) a.get("seconds")).intValue(), bool(a.get("time_up")), instant(a.get("finished_at")),
+                domainResults, answers));
+    }
+
+    /** Newest first, without the per-question review. */
+    public List<AttemptView> recent(String examId, int limit) {
+        List<Long> ids = examId == null
+                ? jdbc.queryForList("SELECT id FROM attempts ORDER BY id DESC LIMIT ?", Long.class, limit)
+                : jdbc.queryForList("SELECT id FROM attempts WHERE exam_id = ? ORDER BY id DESC LIMIT ?", Long.class,
+                        examId, limit);
+        return ids.stream().map(i -> find(i).orElseThrow()).map(v -> new AttemptView(v.id(), v.examId(),
+                v.examName(), v.examVersion(), v.mode(), v.setId(), v.setName(), v.domainId(), v.domainName(),
+                v.correct(), v.total(), v.percent(), v.seconds(), v.timeUp(), v.finishedAt(), v.domains(), null))
+                .toList();
+    }
+
+    private static int percent(int correct, int total) {
+        return total == 0 ? 0 : (int) Math.round(100.0 * correct / total);
+    }
+
+    private static boolean bool(Object o) {
+        return o instanceof Boolean b ? b : o instanceof Number n && n.intValue() != 0;
+    }
+
+    private static String instant(Object o) {
+        if (o instanceof Timestamp t) {
+            return t.toInstant().toString();
+        }
+        if (o instanceof java.time.LocalDateTime l) {
+            return Timestamp.valueOf(l).toInstant().toString();
+        }
+        return String.valueOf(o);
+    }
+}

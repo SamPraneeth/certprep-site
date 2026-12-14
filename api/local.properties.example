@@ -1,0 +1,6 @@
+# Copy this file to api/local.properties and put your own MySQL password in it.
+# api/local.properties is ignored by Git, so the password stays on your computer.
+spring.datasource.password=CHANGE_ME
+
+# Only if you see "Public Key Retrieval is not allowed" at start-up, also add:
+# spring.datasource.url=jdbc:mysql://localhost:3306/certprep?allowPublicKeyRetrieval=true

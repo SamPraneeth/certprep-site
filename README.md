@@ -1,42 +1,101 @@
-# CertPath: free certification prep site
+# CertPath full stack: MySQL + Spring Boot + Angular
 
-Plain HTML, CSS and JavaScript. No build step, no paid services.
-Launch exams: Claude Certified Associate, Foundations (CCAO-F, guide v1.1) and AWS Certified Cloud Practitioner (CLF-C02).
+Free practice for the Claude Certified Associate (CCAO-F) and AWS Certified Cloud Practitioner (CLF-C02) exams.
 
-## What is where
-- `index.html`, `404.html`: the page shell (404 is a copy so GitHub Pages serves deep links).
-- `config.js`: site name, Supabase URL and public anon key, and `contentMode`.
-- `data/catalog.json`: the exam catalog (version, retirement note, domains and weights, official sources).
-- `data/sets.json`, `data/questions/*.json`: mock sets and questions. Every question carries its exam version, domain, task, status and source.
-- `data/kb.json`, `data/examples.json`, `data/examday.json`: articles, worked examples, exam-day checklist and online-exam rules.
-- `assets/js/`: app (router), views (pages), engine (timed mock and domain quizzes), store (scores in the browser), auth (Supabase sign-in and sync).
-- `supabase/schema.sql`: tables and row-level security for scores, study ticks and testimonials.
-- `tools/smoke-test.mjs`: renders every page in Node with a stub page. Run `node tools/smoke-test.mjs . preview`.
+- **db/**: one script that creates the `certprep` database and user.
+- **api/**: Spring Boot 4 (Java 21, Maven, JdbcTemplate) on port 8080. When it starts, it creates the tables and loads every exam, question and exam-day item from `content/` into MySQL.
+- **web/**: Angular 22 on port 4200. Exam list, exam page, timed mock exam, one-domain practice quiz, results and exam day, all read from the API.
+- **content/**: the questions and exam facts as JSON. Edit these, restart the API, and MySQL is updated (questions taken out are hidden, never deleted, so old results still work).
+- **static-site/**: the earlier static version of the site (the files on the `main` branch), kept here for reference. The full-stack app doesn't use it.
 
-## Content status and contentMode
-`contentMode: "preview"` shows draft and placeholder content with a tag. `"public"` shows questions whose `status` is `"checked"` (answer backed by an official page) or `"reviewed"` (answer reviewed, no official page backs it yet), and hides everything else. Each question carries a visible AI-generated label that says which of the two it is (the site owner's choice, 2026-12-13); see `data/questions/REVIEW.md`.
-Mark a question `"status": "checked"` with `checkedBy` and `checkedOn` only after an official page that supports its answer is in its `evidence`.
-Source-check results live in `data/questions/REVIEW.md` (summary) and `data/questions/review/` (one list per batch).
-Switch to `"public"` before sharing the site.
+## Content rules the app keeps
 
-## Hosting (free), pick one
-Cloudflare Pages: create a free account, Workers and Pages > Create > Pages > Upload assets, upload this folder. No build command. You get a `*.pages.dev` address. `_headers` is applied automatically.
-GitHub Pages: create a public repository, add these files at the root, Settings > Pages > Deploy from branch `main` / root. You get `<user>.github.io/<repo>/`.
+- Every question shows an AI-generated label. Questions backed by an official page say "answer backed by the linked official page" and list that page under **Supported by**. The others say "AI-generated to follow the official exam guide · not yet backed by an official source" and list official pages only as **Background**.
+- The Claude exam page says only Claude Partner Network staff with a company email can take the exam, and points everyone else to Anthropic's free Claude Academy courses (completion, not certification).
+- The Claude question count is not shown, because Anthropic's certification pages don't state it yet.
+- Every exam-day item links the vendor's policy, shows when it was last checked, and says to confirm with the vendor.
+- Answer keys never leave the API until a question is checked or an exam is submitted. Scoring happens on the server.
 
-## Accounts (Supabase free tier)
-1. Create a free Supabase project.
-2. SQL editor: paste and run `supabase/schema.sql`.
-3. Authentication > URL configuration: set Site URL to the hosting address and add it to Redirect URLs.
-4. Project settings > API: copy the Project URL and the `anon` public key into `config.js`. Never paste the `service_role` key.
-Until these are filled in, scores stay in the browser and the testimonial form shows a notice.
+## Run it on your Mac (Apple Silicon)
 
-## Recheck before launch
-Eligibility can change. Before going public, reread both pages and update the Claude hub banner (`eligibility` and `notEligible` in `data/catalog.json`) if they changed:
-- Anthropic's certification eligibility page: https://anthropic-partners.skilljar.com/page/certification-eligibility (last read 2026-12-13: exams open only to people at Claude Partner Network organizations, registering with a company email; others pointed to Claude Academy).
-- Claude Academy: https://academy.claude.com/ and its FAQ https://academy.claude.com/help/faq (last read 2026-12-13: courses free; passing earns a completion badge, separate from the paid, proctored certification exams).
+These steps assume this project's files are in your `cert_prep_site` folder in your home folder (so this README is at `~/cert_prep_site/README.md`). Your MySQL password for the app goes in only two places: the MySQL prompt in step 4 and the file `api/local.properties` in step 5. That file is ignored by Git, so the password never gets committed.
 
-## Open exam facts (checked 2026-12-13)
-- Claude Associate question count: hidden on the site. Anthropic's certification pages (FAQ, policies, certification page) don't state it. Only the exam guide PDF v1.1 says 70 questions (60 scored). Show a count only once an Anthropic page states it, with that page linked and a last-checked date (`questions`, `scored`, `questionsSource` in `data/catalog.json`).
-- Claude Associate rescheduling: not shown on the site. Anthropic's FAQ and policies pages say free changes up to 24 hours before; the exam guide v1.1 says up to 1 hour before for online and 48 hours for test centers. Settle this with Anthropic before showing any reschedule rule.
-- Time limit (120 minutes) is stated on Anthropic's certification FAQ and is shown with that link.
-- Exam-day and online-rules pages: every item links to the vendor policy it came from, shows its last-checked date and tells people to confirm with the vendor. Update `checkedOn` in `data/examday.json` whenever you reread a source.
+1. Install **Java 21** (Temurin 21 LTS, macOS aarch64 .pkg from adoptium.net), **Node 24 LTS** (macOS installer from nodejs.org) and **MySQL 8.4 LTS** (macOS ARM64 DMG from dev.mysql.com). During the MySQL install, choose a root password and keep it somewhere safe.
+2. Open Terminal and check the installs:
+   ```sh
+   java -version
+   node -v
+   /usr/local/mysql/bin/mysql --version
+   ```
+   You should see 21, v24 and 8.4.
+3. Make sure MySQL is running: System Settings → MySQL → Start MySQL Server.
+4. Create the database and its user. Open the MySQL prompt (it asks for the root password from step 1):
+   ```sh
+   /usr/local/mysql/bin/mysql -u root -p
+   ```
+   At the `mysql>` prompt, paste these three lines, with a password you choose in place of `CHANGE_ME`, then type `exit`:
+   ```sql
+   CREATE DATABASE IF NOT EXISTS certprep CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+   CREATE USER IF NOT EXISTS 'certprep'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+   GRANT ALL PRIVILEGES ON certprep.* TO 'certprep'@'localhost';
+   ```
+   (The same lines are in `db/create-database.sql`. Don't put your password in that file.)
+5. Give the API the same password:
+   ```sh
+   cd ~/cert_prep_site
+   cp api/local.properties.example api/local.properties
+   open -e api/local.properties
+   ```
+   Replace `CHANGE_ME` with your password, then save.
+6. Start the API (the first run downloads Maven and the libraries, so it takes a few minutes):
+   ```sh
+   cd ~/cert_prep_site/api
+   chmod +x mvnw
+   ./mvnw spring-boot:run
+   ```
+   Wait for `Content loaded`. Leave this window open.
+7. In a browser, open http://localhost:8080/api/health. It should show `"activeQuestions":261`.
+8. Open a second Terminal window and start the web app:
+   ```sh
+   cd ~/cert_prep_site/web
+   npm install
+   npm start
+   ```
+9. Open http://localhost:4200. Pick an exam, take a mock exam, and press **Submit exam**. The results page shows your score and each answer with its label. The attempt is saved in MySQL.
+10. To run the tests (the API tests need no MySQL):
+    ```sh
+    cd ~/cert_prep_site/api && ./mvnw test
+    cd ~/cert_prep_site/web && npm test
+    ```
+    With the API still running, `cd ~/cert_prep_site/web && npm run test:live` checks the web app against your real database.
+
+To stop: press Control-C in both Terminal windows. The API only answers on this computer (localhost), since there is no sign-in yet.
+
+If you use Homebrew instead: `brew install openjdk@21 node@24 mysql@8.4`, then `brew services start mysql@8.4`. These three are installed off the PATH, so follow the "add to your PATH" lines that `brew info openjdk@21`, `brew info node@24` and `brew info mysql@8.4` print. Homebrew's MySQL has no root password at first, so step 4 is `mysql -u root`.
+
+### If something goes wrong
+
+- **Access denied for user 'certprep'@'localhost'**: the password in `api/local.properties` doesn't match step 4.
+- **Public Key Retrieval is not allowed**: add the second line shown in `api/local.properties.example` to `api/local.properties`.
+- **Port 8080 or 4200 already in use**: another program is using it. Close it, or for the API add `server.port=8081` to `api/local.properties` and change the port in `web/proxy.conf.json` to match.
+- **The web page says it couldn't reach the API**: the API window from step 6 has stopped. Start it again.
+
+## API
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/health` | Status and number of active questions |
+| `GET /api/exams` | All exams with version, retirement note and eligibility |
+| `GET /api/exams/{examId}` | One exam with domains, mock exam sets and official sources |
+| `GET /api/exams/{examId}/questions?domain=&task=` | Questions for an exam, a domain or a task (no answer keys) |
+| `GET /api/exams/{examId}/sets/{setId}/questions` | A mock exam's questions, shuffled |
+| `GET /api/exams/{examId}/domains/{domainId}/practice?count=10` | Random questions from one domain (1 to 50) |
+| `POST /api/questions/{id}/check` | Body `{"choiceIds":[...]}`. Says if it's right, with the explanation and sources |
+| `POST /api/attempts` | Scores a finished exam or practice quiz on the server and saves it |
+| `GET /api/attempts/{id}` | A saved attempt with results per domain and every answer reviewed |
+| `GET /api/attempts?examId=` | The last 20 attempts for an exam |
+| `GET /api/exam-day?examId=` | Exam-day checklist and rules, each with its vendor source |
+
+## Not in this version
+
+Sign-in, accounts and the study guide pages are not part of this version. Attempts are saved without a user. Hosting comes later.

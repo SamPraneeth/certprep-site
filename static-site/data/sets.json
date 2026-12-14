@@ -1,0 +1,188 @@
+{
+ "sets": [
+  {
+   "id": "full1",
+   "exam": "ccao-f",
+   "kind": "full",
+   "name": "Full exam 1",
+   "from": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5"
+   ],
+   "minutes": 120,
+   "desc": "Tests 1 to 5 in one sitting, timed at the exam's 120-minute limit."
+  },
+  {
+   "id": "full2",
+   "exam": "ccao-f",
+   "kind": "full",
+   "name": "Full exam 2",
+   "from": [
+    "t6",
+    "t7",
+    "t8",
+    "t9",
+    "t10"
+   ],
+   "minutes": 120,
+   "desc": "Tests 6 to 10 in one sitting, split by the official domain weights and timed at the exam's 120-minute limit."
+  },
+  {
+   "id": "t1",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 1",
+   "from": [
+    "t1"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 1."
+  },
+  {
+   "id": "t2",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 2",
+   "from": [
+    "t2"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 1."
+  },
+  {
+   "id": "t3",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 3",
+   "from": [
+    "t3"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 1."
+  },
+  {
+   "id": "t4",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 4",
+   "from": [
+    "t4"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 1."
+  },
+  {
+   "id": "t5",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 5",
+   "from": [
+    "t5"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 1."
+  },
+  {
+   "id": "t6",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 6",
+   "from": [
+    "t6"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 2."
+  },
+  {
+   "id": "t7",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 7",
+   "from": [
+    "t7"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 2."
+  },
+  {
+   "id": "t8",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 8",
+   "from": [
+    "t8"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 2."
+  },
+  {
+   "id": "t9",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 9",
+   "from": [
+    "t9"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 2."
+  },
+  {
+   "id": "t10",
+   "exam": "ccao-f",
+   "kind": "test",
+   "name": "Test 10",
+   "from": [
+    "t10"
+   ],
+   "minutes": 24,
+   "desc": "14 scenario questions. Part of full exam 2."
+  },
+  {
+   "id": "easy",
+   "exam": "ccao-f",
+   "kind": "warmup",
+   "name": "Warm-up: easy",
+   "from": [
+    "easy"
+   ],
+   "minutes": 60,
+   "desc": "35 shorter questions, one clear idea each."
+  },
+  {
+   "id": "medium",
+   "exam": "ccao-f",
+   "kind": "warmup",
+   "name": "Warm-up: medium",
+   "from": [
+    "medium"
+   ],
+   "minutes": 60,
+   "desc": "35 questions that mix two ideas."
+  },
+  {
+   "id": "hard",
+   "exam": "ccao-f",
+   "kind": "warmup",
+   "name": "Warm-up: hard",
+   "from": [
+    "hard"
+   ],
+   "minutes": 60,
+   "desc": "35 questions on edge cases and close calls."
+  },
+  {
+   "id": "sample",
+   "exam": "clf-c02",
+   "kind": "warmup",
+   "name": "Sample set",
+   "from": [
+    "sample"
+   ],
+   "minutes": 22,
+   "desc": "16 sample questions across all four domains, at exam pace (65 questions in 90 minutes)."
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+# Local secrets: never commit these
+api/local.properties
+.env
+*.env
+
+# Build output
+api/target/
+web/dist/
+web/.angular/
+web/node_modules/
+web/out-tsc/
+
+# Editors and OS
+.idea/
+*.iml
+.DS_Store

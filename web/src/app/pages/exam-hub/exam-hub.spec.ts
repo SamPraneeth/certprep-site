@@ -1,0 +1,42 @@
+import { ExamHub } from './exam-hub';
+import { attempt, claudeDetail } from '../../testing/fixtures';
+import { setup } from '../../testing/setup';
+
+describe('ExamHub', () => {
+  async function render() {
+    const s = setup(ExamHub);
+    s.fixture.componentRef.setInput('examId', 'ccao-f');
+    s.fixture.detectChanges();
+    s.http.expectOne('/api/exams/ccao-f').flush(claudeDetail);
+    s.http.expectOne('/api/attempts?examId=ccao-f').flush([{ ...attempt, answers: undefined }]);
+    await s.fixture.whenStable();
+    return s;
+  }
+
+  it('puts the Claude eligibility banner at the top, pointing others to Claude Academy', async () => {
+    const { el } = await render();
+    const banner = el.querySelector('.banner.info') as HTMLElement;
+    expect(banner.textContent).toContain('Only people who work at organizations in the Claude Partner Network can take this exam.');
+    expect(banner.textContent).toContain('certificate of completion');
+    const academy = [...banner.querySelectorAll('a')].find(a => a.textContent?.includes('Browse Claude Academy courses'));
+    expect(academy?.getAttribute('href')).toBe('https://academy.claude.com/');
+    expect(banner.textContent).toContain('Anyone can use the practice questions here.');
+  });
+
+  it('shows the question-count note with its source instead of a number', async () => {
+    const { el } = await render();
+    const facts = el.querySelector('.facts') as HTMLElement;
+    expect(facts.textContent).toContain('Not stated on Anthropic\'s certification pages yet');
+    expect(facts.textContent).toContain('Anthropic certification FAQ');
+    expect(facts.textContent).toContain('No retirement date announced');
+  });
+
+  it('lists the sets to take and the domains to practise', async () => {
+    const { el } = await render();
+    const links = [...el.querySelectorAll('a')].map(a => a.getAttribute('href'));
+    expect(links).toContain('/exams/ccao-f/sets/full1');
+    expect(links).toContain('/exams/ccao-f/practice/1');
+    expect(el.textContent).toContain('70 questions');
+    expect(el.textContent).toContain('Test 1: 50%');
+  });
+});
