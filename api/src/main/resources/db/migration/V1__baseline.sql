@@ -1,5 +1,7 @@
--- Certification prep database (MySQL 8.4). Spring Boot runs this file at start-up.
--- Every statement is CREATE TABLE IF NOT EXISTS, so running it again changes nothing.
+-- Certification prep database (MySQL 8.4), migration V1: the baseline schema.
+-- This is the schema the first full-stack build created with schema.sql. Flyway runs it once;
+-- the IF NOT EXISTS clauses also let it run over a database that build already created.
+-- Never edit this file: later changes go in V2, V3 and so on.
 -- Content tables are filled from ../content/*.json by the content loader.
 -- Questions and answer choices are never deleted: a question dropped from the content
 -- is marked active = FALSE so saved attempts still point at it.

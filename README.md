@@ -3,7 +3,7 @@
 Free practice for the Claude Certified Associate (CCAO-F) and AWS Certified Cloud Practitioner (CLF-C02) exams.
 
 - **db/**: one script that creates the `certprep` database and user.
-- **api/**: Spring Boot 4 (Java 21, Maven, JdbcTemplate) on port 8080. When it starts, it creates the tables and loads every exam, question and exam-day item from `content/` into MySQL.
+- **api/**: Spring Boot 4 (Java 21, Maven, JdbcTemplate) on port 8080. When it starts, Flyway creates or upgrades the tables (from `api/src/main/resources/db/migration`), then the API loads every exam, question and exam-day item from `content/` into MySQL.
 - **web/**: Angular 22 on port 4200. Exam list, exam page, timed mock exam, one-domain practice quiz, results and exam day, all read from the API.
 - **content/**: the questions and exam facts as JSON. Edit these, restart the API, and MySQL is updated (questions taken out are hidden, never deleted, so old results still work).
 - **static-site/**: the earlier static version of the site (the files on the `main` branch), kept here for reference. The full-stack app doesn't use it.
