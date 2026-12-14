@@ -18,6 +18,7 @@ import org.certprep.api.question.QuestionRepository;
 import org.certprep.api.question.QuestionRepository.Filter;
 import org.certprep.api.question.QuestionRepository.Question;
 import org.certprep.api.web.ApiErrors.BadRequest;
+import org.certprep.api.web.ApiErrors.Conflict;
 import org.certprep.api.web.ApiErrors.NotFound;
 import org.certprep.api.web.Views.ChoiceView;
 import org.certprep.api.web.Views.AnswerReviewView;
@@ -40,6 +41,9 @@ import tools.jackson.databind.json.JsonMapper;
 public class AttemptService {
 
     static final int MAX_PRACTICE_ANSWERS = 50;
+
+    /** Error code for answers that no longer match the question bank (a question or answer was changed). */
+    public static final String STALE = "stale-questions";
 
     private final JdbcTemplate jdbc;
     private final ExamRepository exams;
@@ -73,6 +77,10 @@ public class AttemptService {
             throw new BadRequest("mode must be exam or practice");
         }
         ExamView exam = exams.find(req.examId()).orElseThrow(() -> new NotFound("No exam called " + req.examId()));
+        if (exam.retiresOn() != null && !java.time.LocalDate.parse(exam.retiresOn()).isAfter(java.time.LocalDate.now())) {
+            throw new Conflict("This exam version retired on " + exam.retiresOn()
+                    + ", so it takes no new attempts. Earlier results can still be viewed.", "exam-retired");
+        }
 
         Map<String, Question> allowed;
         if ("exam".equals(req.mode())) {
@@ -100,14 +108,14 @@ public class AttemptService {
         for (AttemptRequest.Answer a : req.answers()) {
             Question q = allowed.get(a.questionId());
             if (q == null) {
-                throw new BadRequest("Question " + a.questionId() + " is not part of this attempt");
+                throw new BadRequest("Question " + a.questionId() + " is not part of this attempt", STALE);
             }
             if (answers.put(a.questionId(), a) != null) {
                 throw new BadRequest("Question " + a.questionId() + " is answered twice");
             }
             Set<String> choiceIds = new HashSet<>(q.choices().stream().map(QuestionRepository.Choice::id).toList());
             if (!choiceIds.containsAll(a.chosen())) {
-                throw new BadRequest("A chosen answer does not belong to question " + a.questionId());
+                throw new BadRequest("A chosen answer does not belong to question " + a.questionId(), STALE);
             }
         }
         if ("exam".equals(req.mode())) {

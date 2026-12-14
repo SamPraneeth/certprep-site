@@ -116,11 +116,11 @@ public class ContentLoader {
                     "question_count", e.questions(), "scored_count", e.scored(),
                     "question_count_note", e.questionsNote(), "passing", e.passing(), "price", e.price(),
                     "delivery", e.delivery(), "question_types", e.questionTypes(),
-                    "eligibility", e.eligibility(), "eligibility_url", e.eligibilitySource(),
+                    "eligibility", e.eligibility(), "eligibility_url", https(e.eligibilitySource(), e.id() + " eligibility"),
                     "eligibility_checked_on", date(e.eligibilityCheckedOn()),
                     "not_eligible_text", notEligible == null ? null : notEligible.text(),
                     "not_eligible_label", notEligible == null ? null : notEligible.label(),
-                    "not_eligible_url", notEligible == null ? null : notEligible.url(),
+                    "not_eligible_url", notEligible == null ? null : https(notEligible.url(), e.id() + " notEligible"),
                     "facts_checked_on", date(catalog.checkedOn()), "sort_order", order++, "active", true));
 
             jdbc.update("DELETE FROM exam_sources WHERE exam_id = ?", e.id());
@@ -292,6 +292,7 @@ public class ContentLoader {
     }
 
     private long sourceId(Source s) {
+        https(s.url(), "source \"" + s.label() + "\"");
         String key = sourceKey(s.label(), s.url(), s.site());
         Long existing = sourceIds.get(key);
         if (existing != null) {
@@ -309,6 +310,23 @@ public class ContentLoader {
         long id = keys.getKey().longValue();
         sourceIds.put(key, id);
         return id;
+    }
+
+    /** Every link the site shows must be https. A missing link (null) is fine: the source is named without one. */
+    static String https(String url, String where) {
+        if (url == null) {
+            return null;
+        }
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI(url);
+        } catch (java.net.URISyntaxException e) {
+            uri = null;
+        }
+        if (uri == null || !"https".equals(uri.getScheme()) || uri.getHost() == null) {
+            throw new IllegalStateException("Link for " + where + " must be an https:// address: " + url);
+        }
+        return url;
     }
 
     private static String sourceKey(String label, String url, String site) {

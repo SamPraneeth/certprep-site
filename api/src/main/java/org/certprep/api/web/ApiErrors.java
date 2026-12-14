@@ -25,8 +25,26 @@ public class ApiErrors {
     }
 
     public static class BadRequest extends RuntimeException {
+        private final String code;
+
         public BadRequest(String message) {
+            this(message, null);
+        }
+
+        /** code lets the web app tell this error apart without reading the message, e.g. "stale-questions". */
+        public BadRequest(String message, String code) {
             super(message);
+            this.code = code;
+        }
+    }
+
+    /** The request is fine but the thing it acts on doesn't allow it now, e.g. a retired exam. */
+    public static class Conflict extends RuntimeException {
+        private final String code;
+
+        public Conflict(String message, String code) {
+            super(message);
+            this.code = code;
         }
     }
 
@@ -37,7 +55,12 @@ public class ApiErrors {
 
     @ExceptionHandler(BadRequest.class)
     ResponseEntity<Map<String, String>> badRequest(BadRequest e) {
-        return body(HttpStatus.BAD_REQUEST, e.getMessage());
+        return body(HttpStatus.BAD_REQUEST, e.getMessage(), e.code);
+    }
+
+    @ExceptionHandler(Conflict.class)
+    ResponseEntity<Map<String, String>> conflict(Conflict e) {
+        return body(HttpStatus.CONFLICT, e.getMessage(), e.code);
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HandlerMethodValidationException.class,
@@ -48,6 +71,12 @@ public class ApiErrors {
     }
 
     private static ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("message", message == null ? status.getReasonPhrase() : message));
+        return body(status, message, null);
+    }
+
+    private static ResponseEntity<Map<String, String>> body(HttpStatus status, String message, String code) {
+        String text = message == null ? status.getReasonPhrase() : message;
+        return ResponseEntity.status(status).body(code == null ? Map.of("message", text)
+                : Map.of("message", text, "code", code));
     }
 }

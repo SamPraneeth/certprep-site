@@ -96,6 +96,38 @@ class ContentLoaderTest {
                 .hasMessageContaining("no-such-question");
     }
 
+    @Test
+    @Transactional
+    void aQuestionSourceThatIsNotHttpsStopsTheLoad(@TempDir Path tmp) throws Exception {
+        assertLoadRefuses(tmp, "questions/clf-c02.json", "https://", "http://", "http://");
+    }
+
+    @Test
+    @Transactional
+    void anExamDaySourceThatIsNotHttpsStopsTheLoad(@TempDir Path tmp) throws Exception {
+        assertLoadRefuses(tmp, "examday.json", "https://www.pearsonvue.com", "javascript:alert(1)//www.pearsonvue.com",
+                "javascript:");
+    }
+
+    @Test
+    @Transactional
+    void anEligibilityLinkThatIsNotHttpsStopsTheLoad(@TempDir Path tmp) throws Exception {
+        assertLoadRefuses(tmp, "catalog.json", "\"https://academy.claude.com/\"", "\"http://academy.claude.com/\"",
+                "http://academy.claude.com/");
+    }
+
+    private void assertLoadRefuses(Path tmp, String file, String from, String to, String expectedInMessage)
+            throws Exception {
+        copy(Path.of(contentDir).toAbsolutePath().normalize(), tmp);
+        Path f = tmp.resolve(file);
+        String text = Files.readString(f);
+        assertThat(text).contains(from);
+        Files.writeString(f, text.replaceFirst(java.util.regex.Pattern.quote(from),
+                java.util.regex.Matcher.quoteReplacement(to)));
+        assertThatThrownBy(new ContentLoader(jdbc, tmp.toString())::load).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(expectedInMessage).hasMessageContaining("https");
+    }
+
     private static void copy(Path from, Path to) throws Exception {
         try (var files = Files.walk(from)) {
             for (Path f : files.toList()) {

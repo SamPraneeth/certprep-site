@@ -305,6 +305,56 @@ class ApiTest {
         mvc.perform(get("/api/attempts/999999")).andExpect(status().isNotFound());
     }
 
+    @Test
+    void errorsFromQuestionsThatChangedCarryTheStaleCode() throws Exception {
+        String claudeQuestion = "ccaof-easy-01";
+        Map<String, Object> notInSet = new LinkedHashMap<>(Map.of("examId", "ccao-f", "mode", "exam", "setId", "t1",
+                "seconds", 10, "answers", List.of(answer(claudeQuestion, rightChoices(claudeQuestion)))));
+        assertThat((String) JsonPath.read(postJson("/api/attempts", notInSet, 400), "$.code"))
+                .isEqualTo("stale-questions");
+
+        String t1Question = jdbc.queryForObject("SELECT id FROM questions WHERE pool = 't1' ORDER BY id LIMIT 1",
+                String.class);
+        Map<String, Object> editedChoice = new LinkedHashMap<>(Map.of("examId", "ccao-f", "mode", "exam",
+                "setId", "t1", "seconds", 10, "answers", List.of(answer(t1Question, List.of("0000000000000old")))));
+        assertThat((String) JsonPath.read(postJson("/api/attempts", editedChoice, 400), "$.code"))
+                .isEqualTo("stale-questions");
+
+        Map<String, Object> twice = new LinkedHashMap<>(Map.of("examId", "ccao-f", "mode", "exam", "setId", "t1",
+                "seconds", 10, "answers", List.of(answer(t1Question, List.of()), answer(t1Question, List.of()))));
+        assertThat(postJson("/api/attempts", twice, 400)).doesNotContain("\"code\"");
+    }
+
+    @Test
+    @Transactional
+    void aRetiredExamTakesNoNewAttemptsButKeepsOldResults() throws Exception {
+        String q = jdbc.queryForObject("SELECT id FROM questions WHERE exam_id = 'clf-c02' AND domain_id = '2' "
+                + "ORDER BY id LIMIT 1", String.class);
+        Map<String, Object> request = new LinkedHashMap<>(Map.of("examId", "clf-c02", "mode", "practice",
+                "domainId", "2", "seconds", 10, "answers", List.of(answer(q, rightChoices(q)))));
+        Number oldId = JsonPath.read(postJson("/api/attempts", request, 201), "$.id");
+
+        jdbc.update("UPDATE exams SET retires_on = ? WHERE id = 'clf-c02'", java.sql.Date.valueOf(
+                java.time.LocalDate.now().minusDays(1)));
+
+        String refused = postJson("/api/attempts", request, 409);
+        assertThat((String) JsonPath.read(refused, "$.message")).contains("retired");
+        assertThat((String) JsonPath.read(refused, "$.code")).isEqualTo("exam-retired");
+        mvc.perform(get("/api/attempts/" + oldId)).andExpect(status().isOk());
+    }
+
+    @Test
+    @Transactional
+    void anExamRetiringLaterStillTakesAttempts() throws Exception {
+        String q = jdbc.queryForObject("SELECT id FROM questions WHERE exam_id = 'clf-c02' AND domain_id = '2' "
+                + "ORDER BY id LIMIT 1", String.class);
+        jdbc.update("UPDATE exams SET retires_on = ? WHERE id = 'clf-c02'", java.sql.Date.valueOf(
+                java.time.LocalDate.now().plusDays(1)));
+        Map<String, Object> request = new LinkedHashMap<>(Map.of("examId", "clf-c02", "mode", "practice",
+                "domainId", "2", "seconds", 10, "answers", List.of(answer(q, rightChoices(q)))));
+        postJson("/api/attempts", request, 201);
+    }
+
     // ---------- exam day ----------
 
     @Test
