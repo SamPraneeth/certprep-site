@@ -14,7 +14,11 @@ Free practice for the Claude Certified Associate (CCAO-F) and AWS Certified Clou
 - The Claude exam page says only Claude Partner Network staff with a company email can take the exam, and points everyone else to Anthropic's free Claude Academy courses (completion, not certification).
 - The Claude question count is not shown, because Anthropic's certification pages don't state it yet.
 - Every exam-day item links the vendor's policy, shows when it was last checked, and says to confirm with the vendor.
-- Answer keys never leave the API until a question is checked or an exam is submitted. Scoring happens on the server.
+- Question lists (mock exams, practice, browsing) never include answer keys, and mock exams are scored on the server. The key for any one question is still available from `POST /api/questions/{id}/check`, which practice mode uses, and nothing stops someone calling it during a mock exam. Until there is sign-in and a server-side exam session, treat mock scores as honour-system.
+- Every full mock exam follows the exam guide's domain weights. Each domain's target is its weight × the question count, rounded by largest remainder (ties go to the lower domain number), and `FullMockBalanceTest` fails if any domain is more than 1 question off. Full exam 1 names its 70 questions in `content/sets.json`: D1 11, D2 14, D3 10, D4 13, D5 10, D6 12.
+- A result shows each question as it was when the attempt was taken (stem, answers, explanation, label and sources are copied with the attempt). Attempts saved before this copy existed show the current question.
+- An exam whose retirement date has come takes no new attempts; earlier results stay viewable.
+- Every link in the content must be an `https://` address, or the API won't start.
 
 ## Run it on your Mac (Apple Silicon)
 
@@ -62,7 +66,7 @@ These steps assume this project's files are in your `cert_prep_site` folder in y
    npm start
    ```
 9. Open http://localhost:4200. Pick an exam, take a mock exam, and press **Submit exam**. The results page shows your score and each answer with its label. The attempt is saved in MySQL.
-10. To run the tests (the API tests need no MySQL):
+10. To run the tests (the API tests need no MySQL; GitHub runs both on every push, see `.github/workflows/test.yml`):
     ```sh
     cd ~/cert_prep_site/api && ./mvnw test
     cd ~/cert_prep_site/web && npm test
@@ -95,6 +99,10 @@ If you use Homebrew instead: `brew install openjdk@21 node@24 mysql@8.4`, then `
 | `GET /api/attempts/{id}` | A saved attempt with results per domain and every answer reviewed |
 | `GET /api/attempts?examId=` | The last 20 attempts for an exam |
 | `GET /api/exam-day?examId=` | Exam-day checklist and rules, each with its vendor source |
+
+## Changing the database
+
+Tables are created and upgraded by Flyway when the API starts, from the files in `api/src/main/resources/db/migration` (`V1__baseline.sql`, `V2__...`, and so on). Each file runs once; Flyway records what ran in the `flyway_schema_history` table. To change the schema, add a new file with the next number. Never edit one that has already run, or the API will refuse to start.
 
 ## Not in this version
 
