@@ -51,7 +51,7 @@ class QuestionController {
         requireExam(examId);
         SetView set = exams.set(examId, setId).orElseThrow(() -> new NotFound("No set called " + setId));
         List<Question> list = new ArrayList<>(questions.find(
-                new Filter(examId, null, null, exams.setPools(examId, setId), null, true)));
+                new Filter(examId, null, null, null, exams.setQuestionIds(examId, setId), true)));
         Collections.shuffle(list, ThreadLocalRandom.current());
         return new SetQuestionsView(set, views(list));
     }

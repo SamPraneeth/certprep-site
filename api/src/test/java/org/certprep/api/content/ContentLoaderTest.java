@@ -1,10 +1,16 @@
 package org.certprep.api.content;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -24,6 +30,9 @@ class ContentLoaderTest {
 
     @Autowired
     ExamRepository exams;
+
+    @Value("${certprep.content.dir}")
+    String contentDir;
 
     private int count(String sql, Object... args) {
         return jdbc.queryForObject(sql, Integer.class, args);
@@ -63,10 +72,41 @@ class ContentLoaderTest {
 
     @Test
     void fullExamSetsResolveTo70QuestionsEach() {
-        String sql = "SELECT COUNT(*) FROM questions q JOIN question_set_pools p "
-                + "ON p.exam_id = q.exam_id AND p.pool = q.pool WHERE p.exam_id = 'ccao-f' AND p.set_id = ? AND q.active";
-        assertThat(count(sql, "full1")).isEqualTo(70);
-        assertThat(count(sql, "full2")).isEqualTo(70);
+        assertThat(exams.setQuestionIds("ccao-f", "full1")).hasSize(70).doesNotHaveDuplicates();
+        assertThat(exams.setQuestionIds("ccao-f", "full2")).hasSize(70).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void fullExamOneNamesItsQuestionsAndSharesNoneWithFullExamTwo() {
+        assertThat(count("SELECT COUNT(*) FROM question_set_questions WHERE exam_id = 'ccao-f' AND set_id = 'full1'"))
+                .isEqualTo(70);
+        assertThat(exams.setQuestionIds("ccao-f", "full1"))
+                .doesNotContainAnyElementsOf(exams.setQuestionIds("ccao-f", "full2"));
+    }
+
+    @Test
+    @Transactional
+    void aSetThatNamesAnUnknownQuestionStopsTheLoad(@TempDir Path tmp) throws Exception {
+        Path content = Path.of(contentDir).toAbsolutePath().normalize();
+        copy(content, tmp);
+        Path sets = tmp.resolve("sets.json");
+        Files.writeString(sets, Files.readString(sets).replace("\"ccaof-medium-01\"", "\"no-such-question\""));
+        ContentLoader broken = new ContentLoader(jdbc, tmp.toString());
+        assertThatThrownBy(broken::load).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no-such-question");
+    }
+
+    private static void copy(Path from, Path to) throws Exception {
+        try (var files = Files.walk(from)) {
+            for (Path f : files.toList()) {
+                Path target = to.resolve(from.relativize(f).toString());
+                if (Files.isDirectory(f)) {
+                    Files.createDirectories(target);
+                } else {
+                    Files.copy(f, target);
+                }
+            }
+        }
     }
 
     @Test

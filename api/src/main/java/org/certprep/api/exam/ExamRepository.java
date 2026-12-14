@@ -58,9 +58,12 @@ public class ExamRepository {
     public List<SetView> sets(String examId) {
         return jdbc.query("""
                 SELECT s.id, s.kind, s.name, s.minutes, s.description,
-                       (SELECT COUNT(*) FROM questions q JOIN question_set_pools p
-                          ON p.exam_id = q.exam_id AND p.pool = q.pool
-                        WHERE p.exam_id = s.exam_id AND p.set_id = s.id AND q.active) AS question_count
+                       (SELECT COUNT(*) FROM questions q
+                        WHERE q.exam_id = s.exam_id AND q.active AND (
+                          q.pool IN (SELECT p.pool FROM question_set_pools p
+                                     WHERE p.exam_id = s.exam_id AND p.set_id = s.id)
+                          OR q.id IN (SELECT sq.question_id FROM question_set_questions sq
+                                      WHERE sq.exam_id = s.exam_id AND sq.set_id = s.id))) AS question_count
                 FROM question_sets s WHERE s.exam_id = ? AND s.active ORDER BY s.sort_order
                 """, (rs, n) -> set(rs), examId);
     }
@@ -69,9 +72,16 @@ public class ExamRepository {
         return sets(examId).stream().filter(s -> s.id().equals(setId)).findFirst();
     }
 
-    public List<String> setPools(String examId, String setId) {
-        return jdbc.queryForList("SELECT pool FROM question_set_pools WHERE exam_id = ? AND set_id = ? ORDER BY sort_order",
-                String.class, examId, setId);
+    /** The shown questions in a set: everything in its pools, plus the questions it names one by one. */
+    public List<String> setQuestionIds(String examId, String setId) {
+        return jdbc.queryForList("""
+                SELECT q.id FROM questions q
+                WHERE q.exam_id = ? AND q.active AND (
+                  q.pool IN (SELECT p.pool FROM question_set_pools p WHERE p.exam_id = ? AND p.set_id = ?)
+                  OR q.id IN (SELECT sq.question_id FROM question_set_questions sq
+                              WHERE sq.exam_id = ? AND sq.set_id = ?))
+                ORDER BY q.sort_order
+                """, String.class, examId, examId, setId, examId, setId);
     }
 
     private List<SourceView> sources(String examId) {

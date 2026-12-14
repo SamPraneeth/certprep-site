@@ -61,7 +61,7 @@ public class AttemptService {
             }
             exams.set(exam.id(), req.setId()).orElseThrow(() -> new NotFound("No set called " + req.setId()));
             allowed = QuestionRepository.byId(questions.find(
-                    new Filter(exam.id(), null, null, exams.setPools(exam.id(), req.setId()), null, true)));
+                    new Filter(exam.id(), null, null, null, exams.setQuestionIds(exam.id(), req.setId()), true)));
         } else {
             if (req.domainId() == null) {
                 throw new BadRequest("A practice attempt needs domainId");

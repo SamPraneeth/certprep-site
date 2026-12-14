@@ -5,15 +5,81 @@
    "exam": "ccao-f",
    "kind": "full",
    "name": "Full exam 1",
-   "from": [
-    "t1",
-    "t2",
-    "t3",
-    "t4",
-    "t5"
-   ],
+   "from": [],
    "minutes": 120,
-   "desc": "Tests 1 to 5 in one sitting, timed at the exam's 120-minute limit."
+   "desc": "70 questions split by the official domain weights and timed at the exam's 120-minute limit. 52 come from tests 1 to 5 and 18 from the hard and medium warm-ups.",
+   "questions": [
+    "ccaof-medium-01",
+    "ccaof-medium-02",
+    "ccaof-medium-03",
+    "ccaof-medium-13",
+    "ccaof-medium-16",
+    "ccaof-medium-19",
+    "ccaof-medium-21",
+    "ccaof-hard-01",
+    "ccaof-hard-02",
+    "ccaof-hard-03",
+    "ccaof-hard-13",
+    "ccaof-hard-14",
+    "ccaof-hard-16",
+    "ccaof-hard-18",
+    "ccaof-hard-23",
+    "ccaof-hard-31",
+    "ccaof-hard-33",
+    "ccaof-hard-35",
+    "ccaof-t1-03",
+    "ccaof-t1-04",
+    "ccaof-t1-05",
+    "ccaof-t1-06",
+    "ccaof-t1-07",
+    "ccaof-t1-08",
+    "ccaof-t1-09",
+    "ccaof-t1-10",
+    "ccaof-t1-11",
+    "ccaof-t1-12",
+    "ccaof-t1-13",
+    "ccaof-t1-14",
+    "ccaof-t2-02",
+    "ccaof-t2-03",
+    "ccaof-t2-04",
+    "ccaof-t2-05",
+    "ccaof-t2-06",
+    "ccaof-t2-07",
+    "ccaof-t2-08",
+    "ccaof-t2-09",
+    "ccaof-t2-10",
+    "ccaof-t2-11",
+    "ccaof-t2-12",
+    "ccaof-t2-13",
+    "ccaof-t3-01",
+    "ccaof-t3-02",
+    "ccaof-t3-03",
+    "ccaof-t3-05",
+    "ccaof-t3-06",
+    "ccaof-t3-07",
+    "ccaof-t3-08",
+    "ccaof-t3-09",
+    "ccaof-t3-10",
+    "ccaof-t3-11",
+    "ccaof-t3-12",
+    "ccaof-t3-13",
+    "ccaof-t3-14",
+    "ccaof-t4-05",
+    "ccaof-t4-07",
+    "ccaof-t4-08",
+    "ccaof-t4-09",
+    "ccaof-t4-11",
+    "ccaof-t4-12",
+    "ccaof-t4-13",
+    "ccaof-t4-14",
+    "ccaof-t5-01",
+    "ccaof-t5-04",
+    "ccaof-t5-07",
+    "ccaof-t5-08",
+    "ccaof-t5-10",
+    "ccaof-t5-11",
+    "ccaof-t5-13"
+   ]
   },
   {
    "id": "full2",
@@ -39,7 +105,7 @@
     "t1"
    ],
    "minutes": 24,
-   "desc": "14 scenario questions. Part of full exam 1."
+   "desc": "14 scenario questions. Most also appear in full exam 1."
   },
   {
    "id": "t2",
@@ -50,7 +116,7 @@
     "t2"
    ],
    "minutes": 24,
-   "desc": "14 scenario questions. Part of full exam 1."
+   "desc": "14 scenario questions. Most also appear in full exam 1."
   },
   {
    "id": "t3",
@@ -61,7 +127,7 @@
     "t3"
    ],
    "minutes": 24,
-   "desc": "14 scenario questions. Part of full exam 1."
+   "desc": "14 scenario questions. Most also appear in full exam 1."
   },
   {
    "id": "t4",
@@ -72,7 +138,7 @@
     "t4"
    ],
    "minutes": 24,
-   "desc": "14 scenario questions. Part of full exam 1."
+   "desc": "14 scenario questions. Most also appear in full exam 1."
   },
   {
    "id": "t5",
@@ -83,7 +149,7 @@
     "t5"
    ],
    "minutes": 24,
-   "desc": "14 scenario questions. Part of full exam 1."
+   "desc": "14 scenario questions. Most also appear in full exam 1."
   },
   {
    "id": "t6",

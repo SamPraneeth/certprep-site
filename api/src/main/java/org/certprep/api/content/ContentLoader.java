@@ -71,7 +71,6 @@ public class ContentLoader {
         loadLabels();
         Catalog catalog = read("catalog.json", Catalog.class);
         loadExams(catalog);
-        loadSets(read("sets.json", SetsFile.class));
         int questions = 0;
         for (ContentFiles.Exam exam : catalog.exams()) {
             Path file = dir.resolve("questions").resolve(exam.id() + ".json");
@@ -79,6 +78,8 @@ public class ContentLoader {
                 questions += loadQuestions(exam.id(), json.readValue(file.toFile(), QuestionFile.class));
             }
         }
+        // After the questions, so a set that names its questions can be checked against them.
+        loadSets(read("sets.json", SetsFile.class));
         int dayItems = loadExamDay(read("examday.json", ExamDayFile.class));
         Summary summary = new Summary(catalog.exams().size(), questions, dayItems);
         log.info("Content loaded from {}: {} exams, {} questions, {} exam-day items",
@@ -171,9 +172,26 @@ public class ContentLoader {
                     "sort_order", order++, "active", true));
             jdbc.update("DELETE FROM question_set_pools WHERE exam_id = ? AND set_id = ?", s.exam(), s.id());
             int p = 0;
-            for (String pool : s.from()) {
+            for (String pool : nonNull(s.from())) {
                 jdbc.update("INSERT INTO question_set_pools (exam_id, set_id, sort_order, pool) VALUES (?, ?, ?, ?)",
                         s.exam(), s.id(), p++, pool);
+            }
+            jdbc.update("DELETE FROM question_set_questions WHERE exam_id = ? AND set_id = ?", s.exam(), s.id());
+            int n = 0;
+            Set<String> listed = new HashSet<>();
+            for (String questionId : nonNull(s.questions())) {
+                if (!listed.add(questionId)) {
+                    throw new IllegalStateException("Set " + s.id() + " lists question " + questionId + " twice");
+                }
+                Integer found = jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM questions WHERE id = ? AND exam_id = ? AND active", Integer.class,
+                        questionId, s.exam());
+                if (found == null || found == 0) {
+                    throw new IllegalStateException("Set " + s.id() + " lists question " + questionId
+                            + ", which is not a shown " + s.exam() + " question");
+                }
+                jdbc.update("INSERT INTO question_set_questions (exam_id, set_id, sort_order, question_id) "
+                        + "VALUES (?, ?, ?, ?)", s.exam(), s.id(), n++, questionId);
             }
         }
     }

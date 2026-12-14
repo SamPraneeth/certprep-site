@@ -48,8 +48,8 @@ public final class ContentFiles {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record QuestionSet(String id, String exam, String kind, String name, List<String> from, int minutes,
-            String desc) {
+    public record QuestionSet(String id, String exam, String kind, String name, List<String> from,
+            List<String> questions, int minutes, String desc) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
