@@ -22,6 +22,9 @@ import org.certprep.api.web.ApiErrors.NotFound;
 import org.certprep.api.web.Views.ChoiceView;
 import org.certprep.api.web.Views.AnswerReviewView;
 import org.certprep.api.web.Views.AttemptView;
+import org.certprep.api.web.Views.LabelView;
+import org.certprep.api.web.Views.RoleView;
+import org.certprep.api.web.Views.SourceView;
 import org.certprep.api.web.Views.DomainResultView;
 import org.certprep.api.web.Views.DomainView;
 import org.certprep.api.web.Views.ExamView;
@@ -30,6 +33,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Checks a finished attempt, scores it on the server and saves it. */
 @Service
@@ -40,6 +44,22 @@ public class AttemptService {
     private final JdbcTemplate jdbc;
     private final ExamRepository exams;
     private final QuestionRepository questions;
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    /** A question as it was shown in an attempt, kept with the answer (attempt_answers.snapshot). */
+    record Snapshot(String domainId, String domainName, String taskName, String stem, RoleView role,
+            List<SnapshotChoice> choices, String explanation, LabelView label, SourceView source,
+            String evidenceHeading, List<SourceView> evidence) {
+
+        static Snapshot of(Question q) {
+            return new Snapshot(q.domainId(), q.domainName(), q.taskName(), q.stem(), q.role(),
+                    q.choices().stream().map(c -> new SnapshotChoice(c.id(), c.text(), c.correct())).toList(),
+                    q.explanation(), q.label(), q.source(), q.evidenceHeading(), q.evidence());
+        }
+    }
+
+    record SnapshotChoice(String id, String text, boolean correct) {
+    }
 
     public AttemptService(JdbcTemplate jdbc, ExamRepository exams, QuestionRepository questions) {
         this.jdbc = jdbc;
@@ -130,8 +150,11 @@ public class AttemptService {
         int order = 0;
         for (Scorer.Scored s : result.items()) {
             String qid = s.item().questionId();
-            jdbc.update("INSERT INTO attempt_answers (attempt_id, question_id, sort_order, is_correct, flagged) "
-                    + "VALUES (?, ?, ?, ?, ?)", attemptId, qid, order++, s.correct(), answers.get(qid).isFlagged());
+            // allowed holds only the choices still in the bank, which are the ones that were shown.
+            String snapshot = json.writeValueAsString(Snapshot.of(allowed.get(qid)));
+            jdbc.update("INSERT INTO attempt_answers (attempt_id, question_id, sort_order, is_correct, flagged, snapshot) "
+                    + "VALUES (?, ?, ?, ?, ?, ?)", attemptId, qid, order++, s.correct(), answers.get(qid).isFlagged(),
+                    snapshot);
             for (String choiceId : new LinkedHashSet<>(answers.get(qid).chosen())) {
                 jdbc.update("INSERT INTO attempt_answer_choices (attempt_id, question_id, choice_id) VALUES (?, ?, ?)",
                         attemptId, qid, choiceId);
@@ -169,23 +192,19 @@ public class AttemptService {
                     chosen.computeIfAbsent(rs.getString("question_id"), k -> new ArrayList<>()).add(rs.getString("choice_id"));
                 }, id);
         List<Map<String, Object>> answerRows = jdbc.queryForList(
-                "SELECT question_id, is_correct, flagged FROM attempt_answers WHERE attempt_id = ? ORDER BY sort_order", id);
+                "SELECT question_id, is_correct, flagged, snapshot FROM attempt_answers WHERE attempt_id = ? ORDER BY sort_order",
+                id);
         Map<String, Question> qs = QuestionRepository.byId(questions.find(new Filter(null, null, null, null,
                 answerRows.stream().map(r -> (String) r.get("question_id")).toList(), false)));
         List<AnswerReviewView> answers = new ArrayList<>();
         for (Map<String, Object> r : answerRows) {
             Question q = qs.get((String) r.get("question_id"));
-            // Review shows choices in a fixed order that hides which one is right (ordered by opaque id).
-            // Answers since taken out of the bank are shown only if this attempt picked them.
             List<String> picked = chosen.getOrDefault(q.id(), List.of());
-            var shown = q.choices().stream().filter(c -> c.active() || picked.contains(c.id())).toList();
-            var choices = shown.stream().map(c -> new ChoiceView(c.id(), c.text()))
-                    .sorted((x, y) -> x.id().compareTo(y.id())).toList();
-            var right = shown.stream().filter(c -> c.correct() && c.active()).map(QuestionRepository.Choice::id).toList();
-            answers.add(new AnswerReviewView(q.id(), q.domainId(), q.domainName(), q.taskName(), q.stem(), q.role(),
-                    choices, picked, right, bool(r.get("is_correct")),
-                    bool(r.get("flagged")), q.active(), q.explanation(), q.label(), q.source(), q.evidenceHeading(),
-                    q.evidence()));
+            Object saved = r.get("snapshot");
+            answers.add(saved == null
+                    ? currentReview(q, picked, bool(r.get("is_correct")), bool(r.get("flagged")))
+                    : snapshotReview(q, json.readValue(text(saved), Snapshot.class), picked,
+                            bool(r.get("is_correct")), bool(r.get("flagged"))));
         }
 
         String setId = (String) a.get("set_id");
@@ -198,6 +217,41 @@ public class AttemptService {
                 (String) a.get("mode"), setId, setName, domainId, domainName, correct, total, percent(correct, total),
                 ((Number) a.get("seconds")).intValue(), bool(a.get("time_up")), instant(a.get("finished_at")),
                 domainResults, answers));
+    }
+
+    /** The question as it was shown, from the copy saved with the answer. */
+    private static AnswerReviewView snapshotReview(Question current, Snapshot s, List<String> picked, boolean correct,
+            boolean flagged) {
+        // Review shows choices in a fixed order that hides which one is right (ordered by opaque id).
+        var choices = s.choices().stream().map(c -> new ChoiceView(c.id(), c.text()))
+                .sorted((x, y) -> x.id().compareTo(y.id())).toList();
+        var right = s.choices().stream().filter(SnapshotChoice::correct).map(SnapshotChoice::id).toList();
+        return new AnswerReviewView(current.id(), s.domainId(), s.domainName(), s.taskName(), s.stem(), s.role(),
+                choices, picked, right, correct, flagged, current.active(), s.explanation(), s.label(), s.source(),
+                s.evidenceHeading(), s.evidence());
+    }
+
+    /** Answers saved before snapshots existed: shown from the current content. */
+    private static AnswerReviewView currentReview(Question q, List<String> picked, boolean correct, boolean flagged) {
+        // Answers since taken out of the bank are shown only if this attempt picked them.
+        var shown = q.choices().stream().filter(c -> c.active() || picked.contains(c.id())).toList();
+        var choices = shown.stream().map(c -> new ChoiceView(c.id(), c.text()))
+                .sorted((x, y) -> x.id().compareTo(y.id())).toList();
+        var right = shown.stream().filter(c -> c.correct() && c.active()).map(QuestionRepository.Choice::id).toList();
+        return new AnswerReviewView(q.id(), q.domainId(), q.domainName(), q.taskName(), q.stem(), q.role(), choices,
+                picked, right, correct, flagged, q.active(), q.explanation(), q.label(), q.source(),
+                q.evidenceHeading(), q.evidence());
+    }
+
+    private static String text(Object o) {
+        if (o instanceof java.sql.Clob clob) {
+            try {
+                return clob.getSubString(1, (int) clob.length());
+            } catch (java.sql.SQLException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return String.valueOf(o);
     }
 
     /** Newest first, without the per-question review. */
