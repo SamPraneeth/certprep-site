@@ -1,0 +1,681 @@
+{
+  "exam": "clf-c02",
+  "examVersion": "CLF-C02",
+  "questions": [
+    {
+      "id": "clf-sample-01",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "1",
+      "task": "1.1",
+      "stem": "An online ticket seller can't predict how many servers a new festival launch will need. On premises, it would have to buy for the busiest day and leave most of that hardware idle afterward. Which advantage of the AWS Cloud addresses this problem?",
+      "role": null,
+      "correct": [
+        "Stop guessing capacity, because capacity can be added or removed as demand changes"
+      ],
+      "wrong": [
+        "Benefit from massive economies of scale, because AWS buys hardware in bulk",
+        "Go global in minutes, because the app can run in several Regions",
+        "Trade variable expense for fixed expense, because costs are agreed up front"
+      ],
+      "why": "AWS lists “stop guessing capacity” as one of the six advantages of cloud computing: you no longer have to size infrastructure for a peak you can only guess at. Economies of scale and global reach are real advantages but don't solve this problem, and the cloud trades fixed expense for variable expense, not the other way round.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 1, task 1.1",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain1.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS whitepaper: Six advantages of cloud computing",
+          "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from AWS's Six advantages of cloud computing page, which lists 'stop guessing capacity' as an advantage. Guide task 1.1 covers the cloud's benefits."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-02",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "1",
+      "task": "1.2",
+      "stem": "A team reviews a workload to cut the energy it uses and the total resources it needs, while keeping the same results. Which pillar of the AWS Well-Architected Framework does this review focus on?",
+      "role": null,
+      "correct": [
+        "Sustainability"
+      ],
+      "wrong": [
+        "Cost optimization",
+        "Performance efficiency",
+        "Reliability"
+      ],
+      "why": "The Well-Architected Framework defines the sustainability pillar as improving sustainability impacts by reducing energy consumption and minimizing the total resources required. Cost optimization is about delivering business value at the lowest price point, performance efficiency about using computing resources efficiently to meet requirements, and reliability about performing correctly and consistently.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 1, task 1.2",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain1.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS Well-Architected Framework: Definitions",
+          "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the Well-Architected Framework definitions page, which defines the sustainability pillar as reducing energy use and resources needed. Guide task 1.2."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-03",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "1",
+      "task": "1.3",
+      "stem": "During its move to AWS, a company finds that staff lack cloud skills and resist new ways of working. Which perspective of the AWS Cloud Adoption Framework (AWS CAF) focuses on these issues?",
+      "role": null,
+      "correct": [
+        "People"
+      ],
+      "wrong": [
+        "Platform",
+        "Security",
+        "Operations"
+      ],
+      "why": "The AWS CAF People perspective focuses on culture, organizational structure, leadership and workforce, with capabilities such as cloud fluency, workforce transformation and change acceleration. Platform, Security and Operations are other CAF perspectives with a technical focus.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 1, task 1.3",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain1.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS CAF overview: People perspective",
+          "url": "https://docs.aws.amazon.com/whitepapers/latest/overview-aws-cloud-adoption-framework/people-perspective.html",
+          "site": "docs.aws.amazon.com"
+        },
+        {
+          "label": "AWS Cloud Adoption Framework",
+          "url": "https://aws.amazon.com/cloud-adoption-framework/",
+          "site": "aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from AWS's CAF overview, People perspective page (culture, skills and change). Guide task 1.3."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-04",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "1",
+      "task": "1.4",
+      "stem": "Reports show that several Amazon EC2 instances use only a small part of their CPU and memory all month while still meeting the workload's performance needs. What should the company do to lower costs?",
+      "role": null,
+      "correct": [
+        "Rightsize them by moving to smaller instances or ending the ones that aren't needed"
+      ],
+      "wrong": [
+        "Buy Reserved Instances for the instances at their current sizes",
+        "Add more instances so that each one has extra headroom",
+        "Move the instances to Dedicated Hosts"
+      ],
+      "why": "Rightsizing matches instance sizes to what the workload actually needs. AWS's rightsizing recommendations look for underutilized EC2 instances that can be downsized or terminated. Committing to the current sizes or adding instances keeps paying for unused capacity, and Dedicated Hosts don't reduce it.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 1, task 1.4",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain1.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS Cost Management: Rightsizing recommendations",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-rightsizing.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from AWS's rightsizing recommendations page in Cost Management. Guide task 1.4 covers cloud economics."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-05",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "2",
+      "task": "2.1",
+      "stem": "A company runs its application on Amazon EC2 instances. Under the AWS shared responsibility model, who installs security patches on the instances' guest operating system?",
+      "role": null,
+      "correct": [
+        "The customer"
+      ],
+      "wrong": [
+        "AWS, because the instances run on AWS hardware",
+        "AWS, as part of patching the infrastructure",
+        "No one, because instances are patched when they launch"
+      ],
+      "why": "For Amazon EC2, the customer is responsible for managing the guest operating system, including updates and security patches. AWS patches and fixes flaws in the infrastructure that runs the service, not the operating system inside your instances.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 2, task 2.1",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain2.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS Shared Responsibility Model",
+          "url": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+          "site": "aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from AWS's Shared Responsibility Model page, which puts guest operating system patching on the customer for EC2. Guide task 2.1."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-06",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "2",
+      "task": "2.1",
+      "stem": "A team stores application data in Amazon DynamoDB. Under the AWS shared responsibility model, which task remains the team's responsibility?",
+      "role": null,
+      "correct": [
+        "Controlling who can access the table through IAM permissions"
+      ],
+      "wrong": [
+        "Patching the operating system of the database servers",
+        "Replacing failed disks in the data center",
+        "Securing the buildings that house the servers"
+      ],
+      "why": "For abstracted services such as DynamoDB, AWS operates the infrastructure, the operating system and the platform, so there is nothing for the customer to patch. Customers still manage their data, including encryption options and IAM permissions. Physical security and hardware are always AWS's responsibility.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 2, task 2.1",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain2.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS Shared Responsibility Model",
+          "url": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+          "site": "aws.amazon.com"
+        },
+        {
+          "label": "Amazon DynamoDB Developer Guide: What is DynamoDB?",
+          "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the Shared Responsibility Model page (customer manages IAM permissions) and the DynamoDB guide (AWS manages the service). Guide task 2.1."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-07",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "2",
+      "task": "2.2",
+      "stem": "An auditor asks a company for AWS's Service Organization Control (SOC) reports. Where can the company get them?",
+      "role": null,
+      "correct": [
+        "AWS Artifact"
+      ],
+      "wrong": [
+        "AWS Trusted Advisor",
+        "Amazon Inspector",
+        "AWS CloudTrail"
+      ],
+      "why": "AWS Artifact gives on-demand access to AWS security and compliance reports, including SOC and PCI reports, and to select agreements. Trusted Advisor checks your account against best practices, Inspector scans workloads for vulnerabilities, and CloudTrail records account activity.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 2, task 2.2",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain2.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS whitepaper: Security, identity, and compliance services",
+          "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from AWS's security services overview, which describes AWS Artifact as on-demand access to compliance reports such as SOC. Guide task 2.2."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-08",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "2",
+      "task": "2.3",
+      "stem": "Which practice best protects the AWS account root user?",
+      "role": null,
+      "correct": [
+        "Turn on MFA for the root user and use an administrative user for everyday tasks"
+      ],
+      "wrong": [
+        "Turn on MFA for the root user and keep using it for daily administration",
+        "Create access keys for the root user and store them safely for scripts",
+        "Give the root user a strong password and use that in place of MFA"
+      ],
+      "why": "AWS recommends adding MFA to the root user and creating an administrative user for everyday tasks, so the root user is used only for tasks that require it. AWS strongly recommends not creating access keys for the root user, and a strong password is recommended in addition to MFA, not in place of it.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 2, task 2.3",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain2.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "IAM User Guide: Root user best practices",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html",
+          "site": "docs.aws.amazon.com"
+        },
+        {
+          "label": "AWS Sign-In: Security best practices for account administrators",
+          "url": "https://docs.aws.amazon.com/signin/latest/userguide/best-practices-admin.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the IAM root user best practices page (MFA on root, no root access keys, avoid root for everyday tasks). Guide task 2.3."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-09",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "2",
+      "task": "2.4",
+      "stem": "A company's public web application receives requests that try SQL injection and cross-site scripting. Which AWS service can filter these requests?",
+      "role": null,
+      "correct": [
+        "AWS WAF"
+      ],
+      "wrong": [
+        "AWS Shield",
+        "Amazon GuardDuty",
+        "Amazon Inspector"
+      ],
+      "why": "AWS WAF is a web application firewall that inspects web requests against rules and protects against exploits such as SQL injection and cross-site scripting. AWS Shield protects against DDoS floods, not request content like SQL injection. GuardDuty detects threats from activity in your accounts, and Inspector scans for software vulnerabilities.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 2, task 2.4",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain2.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS Decision Guide: AWS WAF or AWS Shield?",
+          "url": "https://docs.aws.amazon.com/decision-guides/latest/waf-or-shield/waf-or-shield.html",
+          "site": "docs.aws.amazon.com"
+        },
+        {
+          "label": "AWS whitepaper: Security, identity, and compliance services",
+          "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from AWS's decision guide on WAF or Shield: WAF filters web requests such as SQL injection; Shield covers DDoS. Guide task 2.4."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-10",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "3",
+      "task": "3.2",
+      "stem": "An application runs on Amazon EC2 instances in a single Availability Zone. The company wants it to keep running if one data center location fails. What should it do?",
+      "role": null,
+      "correct": [
+        "Run instances in at least two Availability Zones in the Region"
+      ],
+      "wrong": [
+        "Use larger instances in the same Availability Zone",
+        "Run more instances in the same Availability Zone",
+        "Move the instances to another single Availability Zone"
+      ],
+      "why": "Availability Zones are isolated, physically separate locations within a Region, so a failure in one doesn't affect the others. AWS recommends deploying across multiple Availability Zones so that the application stays available if one fails. More or larger instances in one zone still share that zone's failure.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 3, task 3.2",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS Regions and Availability Zones",
+          "url": "https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from AWS's Regions and Availability Zones page, which describes spreading across Availability Zones for high availability. Guide task 3.2."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-11",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "3",
+      "task": "3.3",
+      "stem": "A developer needs code to run each time a file is uploaded to an Amazon S3 bucket, a few hundred times a day. The company doesn't want to manage servers and wants to pay only when the code runs. Which service fits best?",
+      "role": null,
+      "correct": [
+        "AWS Lambda"
+      ],
+      "wrong": [
+        "An Amazon EC2 instance that checks the bucket every minute",
+        "An Amazon EC2 Dedicated Host",
+        "Amazon EBS"
+      ],
+      "why": "AWS Lambda is a serverless compute service that runs code in response to events, such as an upload to Amazon S3, without provisioning or managing servers, and it bills per use. An EC2 instance or Dedicated Host means managing a server that runs all day, and Amazon EBS is block storage, not compute.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 3, task 3.3",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS Lambda Developer Guide: What is AWS Lambda?",
+          "url": "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the Lambda developer guide: run code without managing servers, paying for compute time used. Guide task 3.3."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-12",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "3",
+      "task": "3.4",
+      "stem": "An application needs a key-value database that responds in single-digit milliseconds at any scale. The team doesn't want to provision or patch any servers. Which service fits best?",
+      "role": null,
+      "correct": [
+        "Amazon DynamoDB"
+      ],
+      "wrong": [
+        "Amazon RDS for MySQL",
+        "Amazon Aurora",
+        "A database installed on Amazon EC2 instances"
+      ],
+      "why": "DynamoDB is a serverless, fully managed NoSQL database that supports key-value data and delivers single-digit millisecond performance at any scale, with no servers to provision or patch. Amazon RDS and Amazon Aurora are relational databases, and a database on EC2 leaves the operating system and software to you.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 3, task 3.4",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "Amazon DynamoDB Developer Guide: What is DynamoDB?",
+          "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html",
+          "site": "docs.aws.amazon.com"
+        },
+        {
+          "label": "CLF-C02 exam guide, domain 3 (AWS)",
+          "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the DynamoDB developer guide: a serverless NoSQL key-value database with single-digit millisecond performance. Guide task 3.4 (domain 3 page)."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-13",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "3",
+      "task": "3.5",
+      "stem": "A network team wants a firewall layer that applies to a whole subnet, supports explicit deny rules and is stateless. Which feature should it use?",
+      "role": null,
+      "correct": [
+        "A network ACL"
+      ],
+      "wrong": [
+        "A security group",
+        "Amazon Route 53",
+        "An internet gateway"
+      ],
+      "why": "Network ACLs work at the subnet level, support both allow and deny rules, and are stateless, so return traffic must be allowed explicitly. Security groups work at the instance level, allow rules only and are stateful. Route 53 is a DNS service, and an internet gateway connects a VPC to the internet.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 3, task 3.5",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "Amazon VPC: Infrastructure security (security groups and network ACLs)",
+          "url": "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the Amazon VPC infrastructure security page: network ACLs act at the subnet level and support deny rules; security groups don't. Guide task 3.5."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-14",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "3",
+      "task": "3.6",
+      "stem": "A company must keep scanned records for several years to meet compliance rules. The records are read less than once a year, and a wait of up to 12 hours to retrieve them is acceptable. Which storage option costs the least?",
+      "role": null,
+      "correct": [
+        "Amazon S3 Glacier Deep Archive"
+      ],
+      "wrong": [
+        "Amazon S3 Standard",
+        "Amazon S3 Glacier Instant Retrieval",
+        "Amazon S3 Glacier Flexible Retrieval"
+      ],
+      "why": "S3 Glacier Deep Archive is the lowest-cost storage option in AWS. It is meant for data accessed less than once a year and kept for years for compliance, and standard retrieval typically completes within 12 hours. Glacier Instant Retrieval suits data read about once a quarter that needs millisecond access. Glacier Flexible Retrieval also archives data, but Deep Archive costs the least to store.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 3, task 3.6",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "Amazon S3: S3 Glacier storage classes",
+          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the S3 Glacier storage classes page: Deep Archive is the lowest-cost class for rarely accessed data with hours-long retrieval. Guide task 3.6."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-15",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "4",
+      "task": "4.1",
+      "stem": "A company runs image processing jobs each night. The jobs can stop and restart without harm, and the start time is flexible. Which Amazon EC2 purchasing option lowers compute costs the most?",
+      "role": null,
+      "correct": [
+        "Spot Instances"
+      ],
+      "wrong": [
+        "On-Demand Instances",
+        "Dedicated Hosts",
+        "On-Demand Capacity Reservations"
+      ],
+      "why": "Spot Instances use spare EC2 capacity at steep discounts compared with On-Demand prices. EC2 can interrupt them with a two-minute warning, so they suit flexible, interruptible work such as batch jobs and background processing. None of the others is discounted for interruptible work.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 4, task 4.1",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain4.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "Amazon EC2: Spot Instances",
+          "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the EC2 Spot Instances page: spare capacity at a discount, can be interrupted, suited to flexible work. Guide task 4.1."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    },
+    {
+      "id": "clf-sample-16",
+      "exam": "clf-c02",
+      "examVersion": "CLF-C02",
+      "set": "sample",
+      "domain": "4",
+      "task": "4.2",
+      "stem": "The finance team wants an email whenever this month's AWS spending is forecast to go over a set amount. Which service should it use?",
+      "role": null,
+      "correct": [
+        "AWS Budgets"
+      ],
+      "wrong": [
+        "AWS Cost Explorer",
+        "AWS Cost Anomaly Detection",
+        "AWS Pricing Calculator"
+      ],
+      "why": "AWS Budgets lets you set a cost budget and get alerts by email or Amazon SNS when actual or forecasted spending exceeds it. Cost Explorer is for analyzing and forecasting costs, Cost Anomaly Detection alerts on unusual spending that AWS detects rather than on a set amount, and the Pricing Calculator creates cost estimates for planning.",
+      "status": "checked",
+      "origin": "Original question written with Claude's help from AWS's CLF-C02 exam guide and AWS documentation.",
+      "source": {
+        "label": "CLF-C02 exam guide, domain 4, task 4.2",
+        "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain4.html",
+        "site": "docs.aws.amazon.com"
+      },
+      "evidence": [
+        {
+          "label": "AWS Cost Management: Managing your costs with AWS Budgets",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+          "site": "docs.aws.amazon.com"
+        },
+        {
+          "label": "AWS Cost Management: What is AWS Billing and Cost Management",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/what-is-costmanagement.html",
+          "site": "docs.aws.amazon.com"
+        },
+        {
+          "label": "AWS Pricing Calculator: What is AWS Pricing Calculator?",
+          "url": "https://docs.aws.amazon.com/pricing-calculator/latest/userguide/what-is-pricing-calculator.html",
+          "site": "docs.aws.amazon.com"
+        }
+      ],
+      "review": {
+        "result": "ready",
+        "on": "2026-12-13",
+        "note": "Answer from the AWS Budgets page: alerts when actual or forecasted cost exceeds a budget. Cost Management and Pricing Calculator pages confirm what the wrong options do. Guide task 4.2."
+      },
+      "checkedBy": "Claude source check (not yet spot-checked by the site owner)",
+      "checkedOn": "2026-12-13"
+    }
+  ]
+}

@@ -1,0 +1,307 @@
+{
+ "checkedOn": "2026-12-13",
+ "note": "Every item links to the vendor's own policy page and shows when we last checked it. Rules change, so confirm each one with the vendor before your exam.",
+ "checklist": [
+  {
+   "when": "A week before",
+   "items": [
+    {
+     "text": "Check that the name on your exam booking exactly matches your government-issued photo ID. Expired, digital, damaged or copied IDs are not accepted.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "Pearson VUE online testing requirements",
+      "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+     },
+     "checkedOn": "2026-12-13"
+    },
+    {
+     "text": "Claude exams: email certifications-support@anthropic.com about any name correction before you schedule.",
+     "exams": [
+      "ccao-f"
+     ],
+     "source": {
+      "label": "Anthropic certification policies",
+      "url": "https://anthropic-partners.skilljar.com/page/policies-certifications"
+     },
+     "checkedOn": "2026-12-13"
+    },
+    {
+     "text": "Run the Pearson VUE System Test on the same computer and network you will use on exam day.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "Pearson VUE online testing requirements",
+      "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+     },
+     "checkedOn": "2026-12-13"
+    },
+    {
+     "text": "Before you book an online exam, confirm you meet every OnVUE requirement. If you can't, book a test center instead.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "AWS online testing with Pearson VUE",
+      "url": "https://www.pearsonvue.com/us/en/aws/onvue.html"
+     },
+     "checkedOn": "2026-12-13"
+    }
+   ]
+  },
+  {
+   "when": "The day before",
+   "items": [
+    {
+     "text": "Restart the computer. Plan to use one display only, with no VPN, corporate network or virtual machine.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "Pearson VUE online testing requirements",
+      "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+     },
+     "checkedOn": "2026-12-13"
+    },
+    {
+     "text": "Pick a private, quiet room (not a bathroom or public space) and clear whiteboards and note boards.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "Pearson VUE online testing requirements",
+      "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+     },
+     "checkedOn": "2026-12-13"
+    },
+    {
+     "text": "Ask others on your network not to stream or download large files during your exam. Online exams need at least 6 Mbps down and 2 Mbps up.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "Pearson VUE online testing requirements",
+      "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+     },
+     "checkedOn": "2026-12-13"
+    }
+   ]
+  },
+  {
+   "when": "On exam day",
+   "items": [
+    {
+     "text": "Start check-in 30 minutes before your appointment. Check-in includes photos of you and your ID and a 360° room scan.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "AWS online testing with Pearson VUE",
+      "url": "https://www.pearsonvue.com/us/en/aws/onvue.html"
+     },
+     "checkedOn": "2026-12-13"
+    },
+    {
+     "text": "Clear your desk completely except for the computer and a drink in an unmarked container. Move everything within arm's reach.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "Pearson VUE online testing requirements",
+      "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+     },
+     "checkedOn": "2026-12-13"
+    },
+    {
+     "text": "Put away your phone, watch, earbuds and headphones, out of reach.",
+     "exams": [
+      "ccao-f",
+      "clf-c02"
+     ],
+     "source": {
+      "label": "Pearson VUE online testing requirements",
+      "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+     },
+     "checkedOn": "2026-12-13"
+    },
+    {
+     "text": "Use the restroom first. AWS online exams allow no breaks, and you may not leave the camera's view.",
+     "exams": [
+      "clf-c02"
+     ],
+     "source": {
+      "label": "AWS rules during testing",
+      "url": "https://aws.amazon.com/certification/policies/during-testing"
+     },
+     "checkedOn": "2026-12-13"
+    }
+   ]
+  }
+ ],
+ "endRules": [
+  {
+   "rule": "Leaving the webcam view or standing up",
+   "detail": "Online, stay in the camera's view unless your exam confirms you are on an approved break. AWS online exams allow no breaks, and you may not stand up or leave the camera's view for any reason.",
+   "exams": [
+    "ccao-f",
+    "clf-c02"
+   ],
+   "sources": [
+    {
+     "label": "Pearson VUE online testing requirements",
+     "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+    },
+    {
+     "label": "AWS rules during testing",
+     "url": "https://aws.amazon.com/certification/policies/during-testing"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "rule": "Speaking or reading questions aloud",
+   "detail": "Not allowed unless the proctor tells you to.",
+   "exams": [
+    "ccao-f",
+    "clf-c02"
+   ],
+   "sources": [
+    {
+     "label": "Pearson VUE online testing requirements",
+     "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "rule": "Anyone else in the room or able to see your screen",
+   "detail": "You must stay alone the whole time, and no one may see your screen, even from a distance.",
+   "exams": [
+    "ccao-f",
+    "clf-c02"
+   ],
+   "sources": [
+    {
+     "label": "Pearson VUE online testing requirements",
+     "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "rule": "Touching your phone or another device",
+   "detail": "Phones, tablets, watches, earbuds, headphones and other smart devices are not allowed. Don't touch your phone unless the proctor tells you to.",
+   "exams": [
+    "ccao-f",
+    "clf-c02"
+   ],
+   "sources": [
+    {
+     "label": "Pearson VUE online testing requirements",
+     "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "rule": "A second monitor, VPN, virtual machine or public network",
+   "detail": "Only one display is allowed. VPNs, corporate networks, public or shared networks and virtual machines are not allowed.",
+   "exams": [
+    "ccao-f",
+    "clf-c02"
+   ],
+   "sources": [
+    {
+     "label": "Pearson VUE online testing requirements",
+     "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "rule": "Items on your desk or within reach",
+   "detail": "The desk must be empty except for the computer, approved items and an unmarked drink.",
+   "exams": [
+    "ccao-f",
+    "clf-c02"
+   ],
+   "sources": [
+    {
+     "label": "Pearson VUE online testing requirements",
+     "url": "https://www.pearsonvue.com/us/en/onvue/requirements.html"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "rule": "Arriving late or failing the system check",
+   "detail": "AWS says that for online exams, arriving more than 15 minutes late or failing the system test means you can't launch the exam and the fee is forfeited.",
+   "exams": [
+    "clf-c02"
+   ],
+   "sources": [
+    {
+     "label": "AWS rules during testing",
+     "url": "https://aws.amazon.com/certification/policies/during-testing"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "rule": "Not accepting the code of conduct in time",
+   "detail": "AWS gives you 5 minutes to read and agree to the Candidate Code of Conduct. If you don't agree in time, the exam ends with no refund.",
+   "exams": [
+    "clf-c02"
+   ],
+   "sources": [
+    {
+     "label": "AWS rules during testing",
+     "url": "https://aws.amazon.com/certification/policies/during-testing"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "rule": "A misconduct or fraud finding",
+   "detail": "Anthropic may invalidate results, suspend or revoke a certification or bar you from the program, and fees aren't refunded. A misconduct finding can require future exams at a test center. You can appeal within 14 days through Pearson support.",
+   "exams": [
+    "ccao-f"
+   ],
+   "sources": [
+    {
+     "label": "Anthropic certification policies",
+     "url": "https://anthropic-partners.skilljar.com/page/policies-certifications"
+    }
+   ],
+   "checkedOn": "2026-12-13"
+  }
+ ],
+ "ifItHappens": [
+  {
+   "text": "Technical problem during an online exam: AWS's Pearson page says to close and relaunch OnVUE from your downloads folder and to reach the proctor through the in-exam chat. Proctors can't pause or extend your exam.",
+   "source": {
+    "label": "AWS online testing with Pearson VUE",
+    "url": "https://www.pearsonvue.com/us/en/aws/onvue.html"
+   },
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "text": "Claude exams: technical problems go to support, not appeals. Appeals are made within 14 days through Pearson support.",
+   "source": {
+    "label": "Anthropic certification policies",
+    "url": "https://anthropic-partners.skilljar.com/page/policies-certifications"
+   },
+   "checkedOn": "2026-12-13"
+  }
+ ]
+}

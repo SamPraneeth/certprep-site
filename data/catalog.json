@@ -1,0 +1,340 @@
+{
+ "checkedOn": "2026-12-13",
+ "exams": [
+  {
+   "id": "ccao-f",
+   "vendor": "Anthropic",
+   "name": "Claude Certified Associate: Foundations",
+   "short": "Claude Associate",
+   "code": "CCAO-F",
+   "version": "1.1",
+   "effective": "2026-12-07",
+   "retires": null,
+   "retiresNote": "No retirement date announced in the official guide (version 1.1).",
+   "level": "Foundational",
+   "status": "ready",
+   "questions": null,
+   "scored": null,
+   "minutes": 120,
+   "passing": "Scaled score of 720 on a 100 to 1,000 scale",
+   "price": "$99 USD",
+   "delivery": "Proctored online or at a Pearson test center",
+   "questionTypes": "Scenario-based multiple choice. Each question says how many answers to select.",
+   "practiceTarget": 0.85,
+   "eligibility": "Only people who work at organizations in the Claude Partner Network can take this exam. You register with your company email address; a personal address won't work.",
+   "eligibilitySource": "https://anthropic-partners.skilljar.com/page/certification-eligibility",
+   "sources": [
+    {
+     "label": "CCAO-F exam guide v1.1 (effective Dec 7, 2026), Anthropic",
+     "url": null
+    },
+    {
+     "label": "Who can take Claude certification exams (Anthropic)",
+     "url": "https://anthropic-partners.skilljar.com/page/certification-eligibility"
+    },
+    {
+     "label": "Certification exam policies (Anthropic)",
+     "url": "https://anthropic-partners.skilljar.com/page/policies-certifications"
+    }
+   ],
+   "domains": [
+    {
+     "id": "1",
+     "name": "Task definition and prompting",
+     "weight": 15,
+     "tasks": [
+      {
+       "id": "1.1",
+       "name": "Prompt construction"
+      },
+      {
+       "id": "1.2",
+       "name": "Task decomposition and sequencing"
+      },
+      {
+       "id": "1.3",
+       "name": "Prompt diagnosis and iteration"
+      }
+     ]
+    },
+    {
+     "id": "2",
+     "name": "Output evaluation and quality control",
+     "weight": 20,
+     "tasks": [
+      {
+       "id": "2.1",
+       "name": "Output evaluation and fitness for purpose"
+      },
+      {
+       "id": "2.2",
+       "name": "Hallucination detection and verification"
+      },
+      {
+       "id": "2.3",
+       "name": "Review depth and escalation"
+      },
+      {
+       "id": "2.4",
+       "name": "Output adaptation and format selection"
+      }
+     ]
+    },
+    {
+     "id": "3",
+     "name": "Capability, model and context selection",
+     "weight": 15,
+     "tasks": [
+      {
+       "id": "3.1",
+       "name": "Capability selection"
+      },
+      {
+       "id": "3.2",
+       "name": "Model and effort selection"
+      },
+      {
+       "id": "3.3",
+       "name": "Context and memory management"
+      }
+     ]
+    },
+    {
+     "id": "4",
+     "name": "Workflow design and integration",
+     "weight": 18,
+     "tasks": [
+      {
+       "id": "4.1",
+       "name": "End-to-end deliverable workflows"
+      },
+      {
+       "id": "4.2",
+       "name": "Delegation and workflow redesign"
+      },
+      {
+       "id": "4.3",
+       "name": "Repeatable workflow design"
+      },
+      {
+       "id": "4.4",
+       "name": "Capability communication"
+      }
+     ]
+    },
+    {
+     "id": "5",
+     "name": "Configuration and knowledge management",
+     "weight": 15,
+     "tasks": [
+      {
+       "id": "5.1",
+       "name": "Project configuration"
+      },
+      {
+       "id": "5.2",
+       "name": "Connector and knowledge management"
+      },
+      {
+       "id": "5.3",
+       "name": "Persistent-instruction design"
+      },
+      {
+       "id": "5.4",
+       "name": "Configuration lifecycle and degradation"
+      }
+     ]
+    },
+    {
+     "id": "6",
+     "name": "Responsible use, data protection and governance",
+     "weight": 17,
+     "tasks": [
+      {
+       "id": "6.1",
+       "name": "Use-case appropriateness"
+      },
+      {
+       "id": "6.2",
+       "name": "Data protection in practice"
+      },
+      {
+       "id": "6.3",
+       "name": "Policy, ethics and diligence"
+      }
+     ]
+    }
+   ],
+   "notEligible": {
+    "text": "Not at a partner organization? Anthropic's Claude Academy has free courses. Passing a course earns a certificate of completion (Academy calls it a completion badge), which is not a certification.",
+    "label": "Browse Claude Academy courses",
+    "url": "https://academy.claude.com/",
+    "source": "https://academy.claude.com/help/faq"
+   },
+   "eligibilityCheckedOn": "2026-12-13",
+   "questionsNote": "Not stated on Anthropic's certification pages yet",
+   "questionsSource": {
+    "label": "Anthropic certification FAQ",
+    "url": "https://anthropic-partners.skilljar.com/page/faq-certifications",
+    "checkedOn": "2026-12-13"
+   },
+   "minutesSource": {
+    "label": "Anthropic certification FAQ",
+    "url": "https://anthropic-partners.skilljar.com/page/faq-certifications",
+    "checkedOn": "2026-12-13"
+   }
+  },
+  {
+   "id": "clf-c02",
+   "vendor": "AWS",
+   "name": "AWS Certified Cloud Practitioner",
+   "short": "AWS Cloud Practitioner",
+   "code": "CLF-C02",
+   "version": "CLF-C02 (exam guide version 1.0)",
+   "effective": null,
+   "retires": null,
+   "retiresNote": "No retirement date announced for CLF-C02. AWS says the Italian and German versions retire after December 31, 2026.",
+   "level": "Foundational",
+   "status": "ready",
+   "questions": 65,
+   "scored": 50,
+   "minutes": 90,
+   "passing": "Scaled score of 700 on a 100 to 1,000 scale",
+   "price": "100 USD",
+   "delivery": "Pearson VUE test center or online proctored",
+   "questionTypes": "Multiple choice (one right answer) and multiple response (two or more right answers).",
+   "practiceTarget": 0.8,
+   "eligibility": null,
+   "sources": [
+    {
+     "label": "Exam page (AWS)",
+     "url": "https://aws.amazon.com/certification/certified-cloud-practitioner/"
+    },
+    {
+     "label": "CLF-C02 exam guide (AWS)",
+     "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html"
+    },
+    {
+     "label": "Rules during testing (AWS)",
+     "url": "https://aws.amazon.com/certification/policies/during-testing"
+    }
+   ],
+   "domains": [
+    {
+     "id": "1",
+     "name": "Cloud concepts",
+     "weight": 24,
+     "tasks": [
+      {
+       "id": "1.1",
+       "name": "Benefits of the AWS Cloud"
+      },
+      {
+       "id": "1.2",
+       "name": "Design principles of the AWS Cloud"
+      },
+      {
+       "id": "1.3",
+       "name": "Migration benefits and strategies"
+      },
+      {
+       "id": "1.4",
+       "name": "Cloud economics"
+      }
+     ]
+    },
+    {
+     "id": "2",
+     "name": "Security and compliance",
+     "weight": 30,
+     "tasks": [
+      {
+       "id": "2.1",
+       "name": "Shared responsibility model"
+      },
+      {
+       "id": "2.2",
+       "name": "Security, governance and compliance concepts"
+      },
+      {
+       "id": "2.3",
+       "name": "Access management"
+      },
+      {
+       "id": "2.4",
+       "name": "Security components and resources"
+      }
+     ]
+    },
+    {
+     "id": "3",
+     "name": "Cloud technology and services",
+     "weight": 34,
+     "tasks": [
+      {
+       "id": "3.1",
+       "name": "Deploying and operating in the AWS Cloud"
+      },
+      {
+       "id": "3.2",
+       "name": "AWS global infrastructure"
+      },
+      {
+       "id": "3.3",
+       "name": "Compute services"
+      },
+      {
+       "id": "3.4",
+       "name": "Database services"
+      },
+      {
+       "id": "3.5",
+       "name": "Network services"
+      },
+      {
+       "id": "3.6",
+       "name": "Storage services"
+      },
+      {
+       "id": "3.7",
+       "name": "AI/ML and analytics services"
+      },
+      {
+       "id": "3.8",
+       "name": "Other in-scope services"
+      }
+     ]
+    },
+    {
+     "id": "4",
+     "name": "Billing, pricing and support",
+     "weight": 12,
+     "tasks": [
+      {
+       "id": "4.1",
+       "name": "Pricing models"
+      },
+      {
+       "id": "4.2",
+       "name": "Billing, budget and cost management"
+      },
+      {
+       "id": "4.3",
+       "name": "Technical resources and AWS Support"
+      }
+     ]
+    }
+   ],
+   "questionsSource": {
+    "label": "AWS Cloud Practitioner page",
+    "url": "https://aws.amazon.com/certification/certified-cloud-practitioner/",
+    "checkedOn": "2026-12-13"
+   },
+   "minutesSource": {
+    "label": "AWS Cloud Practitioner page",
+    "url": "https://aws.amazon.com/certification/certified-cloud-practitioner/",
+    "checkedOn": "2026-12-13"
+   }
+  }
+ ]
+}
