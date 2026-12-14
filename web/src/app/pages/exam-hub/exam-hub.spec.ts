@@ -40,6 +40,13 @@ describe('ExamHub', () => {
     expect(el.textContent).toContain('Test 1: 50%');
   });
 
+  it('links to the study guide, knowledge base and worked examples', async () => {
+    const { el } = await render();
+    const tabs = [...el.querySelectorAll('nav.tabs a')].map(a => [a.textContent?.trim(), a.getAttribute('href')]);
+    expect(tabs).toEqual([['Study guide', '/exams/ccao-f/study'], ['Knowledge base', '/exams/ccao-f/articles'],
+      ['Worked examples', '/exams/ccao-f/examples']]);
+  });
+
   it('says on each mock how many of its questions the site owner has checked', async () => {
     const { el } = await render();
     const cards = [...el.querySelectorAll('.list .card')] as HTMLElement[];

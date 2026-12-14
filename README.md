@@ -4,9 +4,10 @@ Free practice for the Claude Certified Associate (CCAO-F) and AWS Certified Clou
 
 - **db/**: one script that creates the `certprep` database and user.
 - **api/**: Spring Boot 4 (Java 21, Maven, JdbcTemplate) on port 8080. When it starts, Flyway creates or upgrades the tables (from `api/src/main/resources/db/migration`), then the API loads every exam, question and exam-day item from `content/` into MySQL.
-- **web/**: Angular 22 on port 4200. Exam list, exam page, timed mock exam, one-domain practice quiz, results and exam day, all read from the API.
-- **content/**: the questions and exam facts as JSON. Edit these, restart the API, and MySQL is updated (questions taken out are hidden, never deleted, so old results still work).
-- **static-site/**: the earlier static version of the site (the files on the `main` branch), kept here for reference. The full-stack app doesn't use it.
+- **web/**: Angular 22 on port 4200. Exam list, exam page, study guide, knowledge base articles, worked examples, timed mock exam, one-domain practice quiz, results and exam day, all read from the API.
+- **content/**: the questions, exam facts, study guide (`articles.json`, `examples.json`) and owner checks (`owner-checks.json`) as JSON. Edit these, restart the API, and MySQL is updated (questions taken out are hidden, never deleted, so old results still work).
+- **static-site/**: the earlier static version of the site, kept here for reference. The full-stack app doesn't use it; its 10 knowledge base articles and 6 worked examples were copied into `content/`.
+- **tools/**: `owner-check.mjs`, which marks questions as checked by the site owner (see Owner checks below).
 
 ## Content rules the app keeps
 
@@ -18,6 +19,7 @@ Free practice for the Claude Certified Associate (CCAO-F) and AWS Certified Clou
 - Every full mock exam follows the exam guide's domain weights. Each domain's target is its weight × the question count, rounded by largest remainder (ties go to the lower domain number), and `FullMockBalanceTest` fails if any domain is more than 1 question off. Full exam 1 names its 70 questions in `content/sets.json`: D1 11, D2 14, D3 10, D4 13, D5 10, D6 12.
 - A result shows each question as it was when the attempt was taken (stem, answers, explanation, label and sources are copied with the attempt). Attempts saved before this copy existed show the current question.
 - An exam whose retirement date has come (counted in UTC) takes no new attempts, serves no mock or practice questions and shows a notice on its page; earlier results stay viewable, and a mock left open in the browser can be discarded. An exam taken out of `content/catalog.json` is treated the same way, and its page is gone.
+- Every study guide article and worked example shows its review state. All 10 articles and 6 examples are still drafts, so each says "AI-generated draft · not yet checked" until it is checked against its official source and its `status` in the content is set to `checked`.
 - Every link in the content must be an `https://` address, or the API won't start.
 - A mock exam's deadline is kept in this browser only (with its answers, in local storage). The server doesn't record when an exam started and doesn't check the time sent with an attempt, so clearing browser data or switching browsers starts the clock again.
 

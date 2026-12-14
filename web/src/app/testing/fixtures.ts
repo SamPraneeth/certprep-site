@@ -1,4 +1,4 @@
-import { Attempt, CheckResult, Exam, ExamDay, Question, SetQuestions } from '../api/models';
+import { Article, ArticleSummary, Attempt, CheckResult, Exam, ExamDay, Question, SetQuestions, WorkedExample } from '../api/models';
 
 export const sourced = { id: 'sourced', title: 'AI-generated · answer backed by the linked official page', description: 'Written with AI. The answer is backed by the official page linked with it.' };
 export const aiGenerated = { id: 'ai-generated', title: 'AI-generated to follow the official exam guide · not yet backed by an official source', description: 'Written with AI to follow the official exam guide. The answer was reviewed, but no official page backs it yet.' };
@@ -89,3 +89,30 @@ export const examDay: ExamDay = {
   ],
   ifItHappens: [],
 };
+
+export const articleSummaries: ArticleSummary[] = [
+  { id: 'ccaof-d1-prompting', examId: 'ccao-f', domainId: '1', domainName: 'Task definition and prompting',
+    tasks: [{ id: '1.1', name: 'Prompt construction' }], title: 'Writing prompts that give Claude what it can\'t know',
+    minutes: 5, status: 'draft', summary: 'Strong prompts name the audience, the purpose, the format and the limits.' },
+  { id: 'ccaof-d2-evaluation', examId: 'ccao-f', domainId: '2', domainName: 'Output evaluation and quality control',
+    tasks: [], title: 'Checking what Claude gives you', minutes: 6, status: 'checked', reviewedOn: '2026-12-10',
+    summary: 'Check claims against sources.' },
+];
+
+export const article: Article = {
+  ...articleSummaries[0],
+  sections: [
+    { heading: 'What a strong prompt contains', paragraphs: ['Claude already knows general facts.'],
+      bullets: ['The reader and what matters to them', 'The goal'] },
+    { heading: 'Diagnosing a weak answer', paragraphs: [], bullets: ['Wrong format: the prompt never asked for one.'] },
+  ],
+  sources: [{ label: 'CCAO-F exam guide v1.1 (effective Dec 7, 2026), Anthropic, Domain 1' },
+    { label: 'Prompting best practices', url: 'https://platform.claude.com/docs/x' }],
+};
+
+export const workedExamples: WorkedExample[] = [
+  { id: 'ccaof-ex-rewrite', examId: 'ccao-f', domainId: '1', domainName: 'Task definition and prompting', taskId: '1.1',
+    taskName: 'Prompt construction', status: 'draft', title: 'Rewriting a vague prompt',
+    situation: 'A marketing coordinator gets a generic paragraph.', weak: 'Write something. Make it really good.',
+    better: 'Write a 120-word email to clinic customers.', why: 'The rewrite names the reader and the goal.' },
+];

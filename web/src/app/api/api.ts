@@ -1,7 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Attempt, AttemptRequest, CheckResult, Exam, ExamDay, Question, SetQuestions } from './models';
+import {
+  Article, ArticleSummary, Attempt, AttemptRequest, CheckResult, Exam, ExamDay, Question, SetQuestions, WorkedExample,
+} from './models';
 
 /** Every call goes to the Spring Boot API. In development, /api is proxied to http://localhost:8080. */
 @Injectable({ providedIn: 'root' })
@@ -47,5 +49,18 @@ export class Api {
   examDay(examId?: string): Observable<ExamDay> {
     const params = examId ? new HttpParams().set('examId', examId) : undefined;
     return this.http.get<ExamDay>(`${this.base}/exam-day`, { params });
+  }
+
+  articles(examId: string, domainId?: string): Observable<ArticleSummary[]> {
+    const params = domainId ? new HttpParams().set('domain', domainId) : undefined;
+    return this.http.get<ArticleSummary[]>(`${this.base}/exams/${encodeURIComponent(examId)}/articles`, { params });
+  }
+
+  article(articleId: string): Observable<Article> {
+    return this.http.get<Article>(`${this.base}/articles/${encodeURIComponent(articleId)}`);
+  }
+
+  examples(examId: string): Observable<WorkedExample[]> {
+    return this.http.get<WorkedExample[]>(`${this.base}/exams/${encodeURIComponent(examId)}/examples`);
   }
 }

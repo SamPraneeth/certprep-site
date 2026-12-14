@@ -160,3 +160,39 @@ export interface DayItem {
 
 export interface DaySection { section: string; items: DayItem[]; }
 export interface ExamDay { checklist: DaySection[]; endRules: DayItem[]; ifItHappens: DayItem[]; }
+
+/** status: draft, reviewed, placeholder, needs-review or checked (the content's own review state). */
+export interface ArticleSummary {
+  id: string;
+  examId: string;
+  domainId: string;
+  domainName: string;
+  tasks: Task[];
+  title: string;
+  minutes: number;
+  status: string;
+  reviewedOn?: string;
+  summary: string;
+}
+
+export interface ArticleSection { heading: string; paragraphs: string[]; bullets: string[]; }
+
+export interface Article extends ArticleSummary {
+  sections: ArticleSection[];
+  sources: Source[];
+}
+
+export interface WorkedExample {
+  id: string;
+  examId: string;
+  domainId: string;
+  domainName: string;
+  taskId?: string;
+  taskName?: string;
+  status: string;
+  title: string;
+  situation: string;
+  weak: string;
+  better: string;
+  why: string;
+}

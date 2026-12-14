@@ -98,4 +98,27 @@ public final class ContentFiles {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record OwnerCheck(String id, String on) {
     }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ArticlesFile(List<Article> articles) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Article(String id, String exam, String domain, List<String> tasks, String title, int minutes,
+            String status, String reviewed, String summary, List<Section> sections, List<Source> sources) {
+    }
+
+    /** h = heading, p = paragraphs, list = bullet points. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Section(String h, List<String> p, List<String> list) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ExamplesFile(List<Example> examples) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Example(String id, String exam, String domain, String task, String status, String title,
+            String situation, String before, String after, String why) {
+    }
 }

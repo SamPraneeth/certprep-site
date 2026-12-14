@@ -81,6 +81,7 @@ public class ContentLoader {
         // After the questions, so a set or an owner check that names a question can be checked against them.
         loadSets(read("sets.json", SetsFile.class));
         loadOwnerChecks();
+        loadStudyGuide();
         int dayItems = loadExamDay(read("examday.json", ExamDayFile.class));
         Summary summary = new Summary(catalog.exams().size(), questions, dayItems);
         log.info("Content loaded from {}: {} exams, {} questions, {} exam-day items",
@@ -218,6 +219,74 @@ public class ContentLoader {
                         + ", which is not a shown question");
             }
         }
+    }
+
+    /** Knowledge base articles and worked examples. Either file may be missing: then that part is empty. */
+    private void loadStudyGuide() {
+        jdbc.update("UPDATE articles SET active = FALSE");
+        jdbc.update("UPDATE worked_examples SET active = FALSE");
+        if (Files.exists(dir.resolve("articles.json"))) {
+            int order = 0;
+            for (ContentFiles.Article a : nonNull(read("articles.json", ContentFiles.ArticlesFile.class).articles())) {
+                upsert("articles", Map.of("id", a.id()), cols(
+                        "exam_id", a.exam(), "domain_id", a.domain(), "title", a.title(), "minutes", a.minutes(),
+                        "status", a.status(), "reviewed_on", date(a.reviewed()), "summary", a.summary(),
+                        "sort_order", order++, "active", true));
+                jdbc.update("DELETE FROM article_tasks WHERE article_id = ?", a.id());
+                jdbc.update("DELETE FROM article_section_items WHERE article_id = ?", a.id());
+                jdbc.update("DELETE FROM article_sections WHERE article_id = ?", a.id());
+                jdbc.update("DELETE FROM article_sources WHERE article_id = ?", a.id());
+                int t = 0;
+                for (String task : nonNull(a.tasks())) {
+                    requireTask(a.exam(), task, "Article " + a.id());
+                    jdbc.update("INSERT INTO article_tasks (article_id, sort_order, exam_id, task_id) VALUES (?, ?, ?, ?)",
+                            a.id(), t++, a.exam(), task);
+                }
+                int sec = 0;
+                for (ContentFiles.Section section : nonNull(a.sections())) {
+                    jdbc.update("INSERT INTO article_sections (article_id, sort_order, heading) VALUES (?, ?, ?)",
+                            a.id(), sec, section.h());
+                    int i = 0;
+                    for (String p : nonNull(section.p())) {
+                        insertArticleItem(a.id(), sec, i++, "paragraph", p);
+                    }
+                    for (String b : nonNull(section.list())) {
+                        insertArticleItem(a.id(), sec, i++, "bullet", b);
+                    }
+                    sec++;
+                }
+                int src = 0;
+                for (Source s : nonNull(a.sources())) {
+                    jdbc.update("INSERT INTO article_sources (article_id, sort_order, source_id) VALUES (?, ?, ?)",
+                            a.id(), src++, sourceId(s));
+                }
+            }
+        }
+        if (Files.exists(dir.resolve("examples.json"))) {
+            int order = 0;
+            for (ContentFiles.Example x : nonNull(read("examples.json", ContentFiles.ExamplesFile.class).examples())) {
+                if (x.task() != null) {
+                    requireTask(x.exam(), x.task(), "Worked example " + x.id());
+                }
+                upsert("worked_examples", Map.of("id", x.id()), cols(
+                        "exam_id", x.exam(), "domain_id", x.domain(), "task_id", x.task(), "title", x.title(),
+                        "status", x.status(), "situation", x.situation(), "weak_text", x.before(),
+                        "better_text", x.after(), "why", x.why(), "sort_order", order++, "active", true));
+            }
+        }
+    }
+
+    private void requireTask(String examId, String taskId, String what) {
+        Integer found = jdbc.queryForObject("SELECT COUNT(*) FROM exam_tasks WHERE exam_id = ? AND id = ?",
+                Integer.class, examId, taskId);
+        if (found == null || found == 0) {
+            throw new IllegalStateException(what + " names task " + taskId + ", which is not in exam " + examId);
+        }
+    }
+
+    private void insertArticleItem(String articleId, int section, int order, String kind, String body) {
+        jdbc.update("INSERT INTO article_section_items (article_id, section_order, sort_order, kind, body) "
+                + "VALUES (?, ?, ?, ?, ?)", articleId, section, order, kind, body);
     }
 
     private int loadQuestions(String examId, QuestionFile file) {

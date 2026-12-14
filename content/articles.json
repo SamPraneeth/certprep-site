@@ -1,0 +1,510 @@
+{
+ "articles": [
+  {
+   "id": "ccaof-d1-prompting",
+   "exam": "ccao-f",
+   "domain": "1",
+   "tasks": [
+    "1.1",
+    "1.2",
+    "1.3"
+   ],
+   "title": "Writing prompts that give Claude what it can't know",
+   "minutes": 5,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Strong prompts name the audience, the purpose, the format and the limits. Long jobs go in stages, and a weak answer usually means a gap in the request.",
+   "sections": [
+    {
+     "h": "What a strong prompt contains",
+     "p": [
+      "Claude already knows general facts, such as what a contract usually contains. What it can't know is your situation: who will read the result, what they must do with it, and what a good result looks like."
+     ],
+     "list": [
+      "The reader and what matters to them",
+      "The goal: what the output must achieve",
+      "The format and length",
+      "Limits: what Claude must not commit to or invent, and what to do when a fact is missing"
+     ]
+    },
+    {
+     "h": "Praise and effort words don't help",
+     "p": [
+      "Lines like \"write something excellent\" or \"you are the world's best copywriter\" add no information. A role can help, but it never replaces facts about the audience and the purpose."
+     ]
+    },
+    {
+     "h": "Break big jobs into checked stages",
+     "p": [
+      "When one prompt asks for research, analysis and a recommendation together, results get shallow. Split the work into stages and check each result before the next one, because an error early on flows into everything after it. Put the most careful check where errors start, such as right after facts are extracted."
+     ]
+    },
+    {
+     "h": "Diagnosing a weak answer",
+     "list": [
+      "Wrong format: the prompt never asked for one.",
+      "Wrong focus: a phrase like \"key risks\" had several readings. Define it.",
+      "Mixed old and new ideas: a long chat still holds abandoned approaches. Start fresh with the settled requirements.",
+      "Shallow reasoning after several rounds of extra rules: change the approach, for example analysis first and writing second.",
+      "One section wrong: fix that section with a targeted follow-up instead of regenerating everything."
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CCAO-F exam guide v1.1 (effective Dec 7, 2026), Anthropic, Domain 1",
+     "url": null
+    }
+   ]
+  },
+  {
+   "id": "ccaof-d2-evaluation",
+   "exam": "ccao-f",
+   "domain": "2",
+   "tasks": [
+    "2.1",
+    "2.2",
+    "2.3",
+    "2.4"
+   ],
+   "title": "Judging Claude's output: fit, facts and how much review",
+   "minutes": 6,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Judge output against its requirements, verify facts outside Claude, match review depth to the cost of an error, and choose the right format for the audience.",
+   "sections": [
+    {
+     "h": "Fit for purpose",
+     "p": [
+      "Polished writing can still fail. Check the output against what it was for: a missing required item means revision, and a summary that leaves out contrary evidence is incomplete even when every sentence is true. A mandatory requirement is pass or fail, not a small weight on a scorecard."
+     ]
+    },
+    {
+     "h": "Spotting invented detail",
+     "list": [
+      "A precise figure that is not in the source",
+      "A citation you have never seen. Look it up and read it.",
+      "Numbers that don't agree with each other, such as a growth rate that doesn't follow from the two amounts",
+      "An association written as a cause"
+     ],
+     "p": [
+      "A working link is not proof. Read the page and confirm it says what the claim says. Asking Claude, or a second chat without the sources, to confirm its own work is not independent."
+     ]
+    },
+    {
+     "h": "How much review",
+     "p": [
+      "Review depth follows consequence. A brainstorm list needs a light look. A benefits notice, a press claim, or a patient leaflet needs full verification and sign-off by someone with the authority and expertise. When a draft commits the organization, such as accepting liability, it goes to the person who owns that decision."
+     ]
+    },
+    {
+     "h": "Right format for the job",
+     "p": [
+      "Exact numbers come from code, not prose. Repeatable file formats come from a Skill that holds the template. A short spoken update leads with the decision. Content written for engineers needs rewriting for customers."
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CCAO-F exam guide v1.1 (effective Dec 7, 2026), Anthropic, Domain 2",
+     "url": null
+    }
+   ]
+  },
+  {
+   "id": "ccaof-d3-capabilities",
+   "exam": "ccao-f",
+   "domain": "3",
+   "tasks": [
+    "3.1",
+    "3.2",
+    "3.3"
+   ],
+   "title": "Choosing the capability, model and context",
+   "minutes": 5,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Match each need to a capability, pick the model tier and effort by measured quality, cost and risk, and keep context clean.",
+   "sections": [
+    {
+     "h": "Match the need to the capability",
+     "list": [
+      "Current, cited public information: research",
+      "Exact calculation: code execution",
+      "Internal files that change: a connector",
+      "Ongoing work with the same files and rules: a Project",
+      "A procedure many people reuse in many places: a Skill",
+      "Something people adjust live: an interactive Artifact"
+     ]
+    },
+    {
+     "h": "Model tier and effort",
+     "p": [
+      "Simple, high-volume work suits a faster tier, checked on a sample. Complex reasoning with many constraints suits a more capable tier and higher effort. Neither tier nor effort can supply facts that Claude was never given. Decide with measured quality, the cost of an error and price, not \"to be safe\"."
+     ]
+    },
+    {
+     "h": "Context and memory",
+     "p": [
+      "Restart or summarize when a chat is cluttered or contradictory, not by habit. Store settled decisions somewhere stable, such as a Project. Memory can be viewed and edited, so fix a wrong fact at its source. Incognito chats stay out of history and memory, but they do not make prohibited data allowed."
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CCAO-F exam guide v1.1 (effective Dec 7, 2026), Anthropic, Domain 3",
+     "url": null
+    }
+   ]
+  },
+  {
+   "id": "ccaof-d4-workflows",
+   "exam": "ccao-f",
+   "domain": "4",
+   "tasks": [
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4"
+   ],
+   "title": "Designing workflows people can trust and hand over",
+   "minutes": 5,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Start with requirements, keep judgment and irreversible steps with people, write hidden fixes down, and describe what Claude does honestly.",
+   "sections": [
+    {
+     "h": "End to end",
+     "p": [
+      "Define the decision, audience and success first. Synthesis turns research into recommendations with owners and dates. Every figure in the final text should trace back to a logged source or calculation."
+     ]
+    },
+    {
+     "h": "What to delegate",
+     "p": [
+      "Delegate checkable, reversible steps such as extraction and drafting. Keep decisions about people, money that can't be returned, and conversations that need empathy with people. A human check that approves 99.8% of items in four seconds is not a real check."
+     ]
+    },
+    {
+     "h": "Repeatable and handed over",
+     "p": [
+      "Consistency comes from one shared standard built into the tools: a Skill with an owner, versioned changes and a fixed set of test inputs. A handover includes instructions, sources, checks, known limits, and any fix the expert was doing quietly."
+     ]
+    },
+    {
+     "h": "Talking about Claude",
+     "p": [
+      "State real strengths and the oversight that remains. Report gains honestly, such as total time saved including review."
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CCAO-F exam guide v1.1 (effective Dec 7, 2026), Anthropic, Domain 4",
+     "url": null
+    }
+   ]
+  },
+  {
+   "id": "ccaof-d5-configuration",
+   "exam": "ccao-f",
+   "domain": "5",
+   "tasks": [
+    "5.1",
+    "5.2",
+    "5.3",
+    "5.4"
+   ],
+   "title": "Projects, knowledge, instructions and Skills",
+   "minutes": 5,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Put standing rules in instructions, reference facts in knowledge, reusable procedures in Skills, and changing sources behind connectors. Diagnose drift by what changed and who is affected.",
+   "sections": [
+    {
+     "h": "Which layer holds what",
+     "list": [
+      "Project instructions: standing behavior for every chat in the Project",
+      "Knowledge: reference facts, kept current and curated",
+      "Skills: procedures shared across Projects and chats",
+      "Connectors: sources that change often",
+      "The prompt: details of this one request"
+     ]
+    },
+    {
+     "h": "Separation",
+     "p": [
+      "Separate Projects keep competing clients, or brands that must never blend, apart. Share what must match from one source so copies don't drift."
+     ]
+    },
+    {
+     "h": "When results drift",
+     "p": [
+      "Use timing and scope. A problem for everyone that starts on the day a shared Skill changed points to the Skill. A problem for one person points to their memory or settings. Answers that alternate between an old and a new fact point to two versions in the knowledge. Confirm a fix by rerunning requests with known right answers."
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CCAO-F exam guide v1.1 (effective Dec 7, 2026), Anthropic, Domain 5",
+     "url": null
+    }
+   ]
+  },
+  {
+   "id": "ccaof-d6-responsible",
+   "exam": "ccao-f",
+   "domain": "6",
+   "tasks": [
+    "6.1",
+    "6.2",
+    "6.3"
+   ],
+   "title": "Responsible use, data protection and policy",
+   "minutes": 5,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Judge each use by its stakes and design, protect data before it is uploaded, and tell a policy gap from a training gap.",
+   "sections": [
+    {
+     "h": "Is the use appropriate?",
+     "p": [
+      "Deceptive uses, such as fake reviews, are never acceptable. High-impact decisions about people need a human decision. Third-party Skills and connectors need review, and access should match the need."
+     ]
+    },
+    {
+     "h": "Data protection",
+     "p": [
+      "Remove data the task doesn't need before upload. Removing names isn't enough when birth date, title and office together point to one person. Company policy decides what may be shared; a paid plan or incognito chat doesn't change it. If something was pasted by mistake, report it through the incident process."
+     ]
+    },
+    {
+     "h": "Policy, ethics and diligence",
+     "list": [
+      "Clear rule, person didn't know it: training gap",
+      "Trained people disagree because the rule is unclear: policy gap",
+      "People know the rule and work around an obstacle: remove the obstacle and enforce the rule"
+     ],
+     "p": [
+      "Verification and disclosure are separate duties. Composite quotes presented as real words mislead, even when the themes are accurate."
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CCAO-F exam guide v1.1 (effective Dec 7, 2026), Anthropic, Domain 6",
+     "url": null
+    }
+   ]
+  },
+  {
+   "id": "clf-d1-cloud-concepts",
+   "exam": "clf-c02",
+   "domain": "1",
+   "tasks": [
+    "1.1",
+    "1.2",
+    "1.3",
+    "1.4"
+   ],
+   "title": "Cloud concepts: benefits, design principles and economics",
+   "minutes": 5,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Why companies use the cloud, how well-designed cloud systems behave, how migrations are planned and how cloud costs differ from data center costs.",
+   "sections": [
+    {
+     "h": "Benefits",
+     "list": [
+      "Pay for what you use instead of buying hardware up front",
+      "Massive economies of scale",
+      "Stop guessing capacity",
+      "Speed and agility",
+      "Stop spending money running data centers",
+      "Go global in minutes"
+     ]
+    },
+    {
+     "h": "Design principles",
+     "p": [
+      "The AWS Well-Architected Framework has six pillars: operational excellence, security, reliability, performance efficiency, cost optimization and sustainability. Design for failure, for example across several Availability Zones."
+     ]
+    },
+    {
+     "h": "Migration",
+     "p": [
+      "Common strategies include rehost (lift and shift), replatform, refactor, repurchase, retain and retire. The AWS Cloud Adoption Framework (CAF) groups the work into perspectives such as business, people, governance, platform, security and operations."
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CLF-C02 exam guide, domain 1 (AWS)",
+     "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain1.html"
+    }
+   ]
+  },
+  {
+   "id": "clf-d2-security",
+   "exam": "clf-c02",
+   "domain": "2",
+   "tasks": [
+    "2.1",
+    "2.2",
+    "2.3",
+    "2.4"
+   ],
+   "title": "Security and compliance: who is responsible for what",
+   "minutes": 6,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "The shared responsibility model, compliance resources, access management with IAM, and the main security services.",
+   "sections": [
+    {
+     "h": "Shared responsibility",
+     "p": [
+      "AWS secures the cloud itself: facilities, hardware, networking and the virtualization layer. The customer secures what they put in the cloud: data, identities, operating systems on EC2, network settings and encryption choices. The split shifts with the service; managed services leave the customer less to do."
+     ]
+    },
+    {
+     "h": "Access management",
+     "list": [
+      "Protect the root user with MFA and use it rarely",
+      "Give people and services the least privilege they need",
+      "Use IAM roles for applications instead of long-term keys",
+      "IAM Identity Center helps manage access across accounts"
+     ]
+    },
+    {
+     "h": "Security services to know",
+     "list": [
+      "AWS Artifact: compliance reports",
+      "AWS Shield: DDoS protection (Standard is included)",
+      "AWS WAF: web application firewall",
+      "Amazon GuardDuty: threat detection",
+      "Amazon Inspector: vulnerability scanning",
+      "AWS KMS: encryption keys",
+      "AWS Security Hub: one view of security findings"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CLF-C02 exam guide, domain 2 (AWS)",
+     "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain2.html"
+    }
+   ]
+  },
+  {
+   "id": "clf-d3-services",
+   "exam": "clf-c02",
+   "domain": "3",
+   "tasks": [
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5",
+    "3.6",
+    "3.7",
+    "3.8"
+   ],
+   "title": "Core AWS services by category",
+   "minutes": 7,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Global infrastructure and the services the exam expects you to recognize: compute, databases, networking, storage, AI/ML and analytics.",
+   "sections": [
+    {
+     "h": "Global infrastructure",
+     "p": [
+      "A Region is a geographic area with several Availability Zones. Each Availability Zone is one or more data centers. Edge locations cache content close to users for Amazon CloudFront."
+     ]
+    },
+    {
+     "h": "Compute",
+     "list": [
+      "Amazon EC2: virtual servers",
+      "AWS Lambda: run code without servers",
+      "Amazon ECS and EKS: containers",
+      "AWS Fargate: containers without managing servers",
+      "Elastic Beanstalk: deploy apps without managing the infrastructure"
+     ]
+    },
+    {
+     "h": "Databases and storage",
+     "list": [
+      "Amazon RDS and Aurora: relational",
+      "Amazon DynamoDB: key-value and document",
+      "Amazon S3: object storage with storage classes such as Glacier",
+      "Amazon EBS: block storage for EC2",
+      "Amazon EFS: shared file system"
+     ]
+    },
+    {
+     "h": "Networking",
+     "list": [
+      "Amazon VPC: your private network",
+      "Amazon Route 53: DNS",
+      "Amazon CloudFront: content delivery",
+      "AWS Direct Connect and Site-to-Site VPN: links to on-premises networks"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CLF-C02 exam guide, domain 3 (AWS)",
+     "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html"
+    }
+   ]
+  },
+  {
+   "id": "clf-d4-billing",
+   "exam": "clf-c02",
+   "domain": "4",
+   "tasks": [
+    "4.1",
+    "4.2",
+    "4.3"
+   ],
+   "title": "Billing, pricing and support",
+   "minutes": 4,
+   "status": "draft",
+   "reviewed": null,
+   "summary": "Pricing models, cost tools and the AWS Support plans.",
+   "sections": [
+    {
+     "h": "Pricing models",
+     "list": [
+      "On-Demand: no commitment",
+      "Savings Plans and Reserved Instances: discounts for 1 or 3 year commitments",
+      "Spot: deep discounts for work that can be interrupted",
+      "Dedicated Hosts: physical servers for licensing or compliance"
+     ]
+    },
+    {
+     "h": "Cost tools",
+     "list": [
+      "AWS Pricing Calculator: estimate before you build",
+      "AWS Cost Explorer: see and forecast spending",
+      "AWS Budgets: alerts when spending passes a limit",
+      "AWS Organizations: consolidated billing across accounts",
+      "Cost allocation tags: split costs by team or project"
+     ]
+    },
+    {
+     "h": "Support",
+     "p": [
+      "Plans run from Basic (free) to Enterprise. Higher plans add faster response times and named help such as a Technical Account Manager. Check the current AWS Support plans page, because names and features change. AWS Trusted Advisor checks accounts against best practices."
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "label": "CLF-C02 exam guide, domain 4 (AWS)",
+     "url": "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain4.html"
+    }
+   ]
+  }
+ ]
+}

@@ -22,6 +22,7 @@ describe('App', () => {
   it('has a route for every page and a not-found page', () => {
     const paths = routes.map(r => r.path);
     expect(paths).toEqual(['', 'exams/:examId', 'exams/:examId/sets/:setId', 'exams/:examId/practice/:domainId',
+      'exams/:examId/study', 'exams/:examId/articles', 'articles/:articleId', 'exams/:examId/examples',
       'results/:attemptId', 'exam-day', '**']);
     expect(routes.every(r => !!r.title)).toBe(true);
   });

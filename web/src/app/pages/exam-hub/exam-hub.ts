@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { Attempt, Exam, Source } from '../../api/models';
 import { DayPipe } from '../../shared/day.pipe';
+import { EligibilityBanner } from '../../shared/eligibility-banner';
 import { ownerCheckSummary } from '../../shared/owner-check';
 
 @Component({
   selector: 'app-exam-hub',
-  imports: [RouterLink, DayPipe],
+  imports: [RouterLink, DayPipe, EligibilityBanner],
   template: `
     @if (error()) {
       <div class="wrap pad"><h1>Exam not found</h1><p>{{ error() }}</p><p><a routerLink="/">Back to all exams</a></p></div>
@@ -21,17 +22,12 @@ import { ownerCheckSummary } from '../../shared/owner-check';
         </div>
       </div>
       <div class="wrap pad">
-        @if (e.eligibility; as el) {
-          <div class="banner info" role="note">
-            <strong>Who can take this exam:</strong> {{ el.text }}
-            @if (el.url) {<a [href]="el.url" target="_blank" rel="noopener noreferrer">Read Anthropic's eligibility page</a>.}
-            @if (el.notEligibleText) {
-              <br />{{ el.notEligibleText }}
-              @if (el.notEligibleUrl) {<a [href]="el.notEligibleUrl" target="_blank" rel="noopener noreferrer">{{ el.notEligibleLabel }}</a>.}
-            }
-            Anyone can use the practice questions here.
-          </div>
-        }
+        @if (e.eligibility; as el) {<app-eligibility-banner [eligibility]="el" />}
+        <nav class="tabs" aria-label="Study">
+          <a [routerLink]="['/exams', e.id, 'study']">Study guide</a>
+          <a [routerLink]="['/exams', e.id, 'articles']">Knowledge base</a>
+          <a [routerLink]="['/exams', e.id, 'examples']">Worked examples</a>
+        </nav>
 
         <dl class="facts">
           <div><dt>Exam version</dt><dd>{{ e.version }}@if (e.effectiveOn) {, in effect from {{ e.effectiveOn | day }}}</dd></div>

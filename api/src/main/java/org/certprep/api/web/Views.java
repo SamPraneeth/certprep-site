@@ -116,4 +116,23 @@ public final class Views {
     public record ExamDayView(List<DaySectionView> checklist, List<DayItemView> endRules,
             List<DayItemView> ifItHappens) {
     }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ArticleSummaryView(String id, String examId, String domainId, String domainName,
+            List<TaskView> tasks, String title, int minutes, String status, String reviewedOn, String summary) {
+    }
+
+    public record ArticleSectionView(String heading, List<String> paragraphs, List<String> bullets) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ArticleView(String id, String examId, String domainId, String domainName, List<TaskView> tasks,
+            String title, int minutes, String status, String reviewedOn, String summary,
+            List<ArticleSectionView> sections, List<SourceView> sources) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ExampleView(String id, String examId, String domainId, String domainName, String taskId,
+            String taskName, String status, String title, String situation, String weak, String better, String why) {
+    }
 }
