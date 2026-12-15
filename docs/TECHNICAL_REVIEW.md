@@ -579,3 +579,167 @@ The full-stack rewrite addresses several important weaknesses in the old static 
 **It is still a local single-user development application, not a public multi-user product.** The root README says this plainly, and the loopback bind is consistent with that scope. Do not deploy the API to a shared host until P1.6 (authentication and attempt ownership) is resolved. Do not market mock scores as secure/authoritative until P1.7 is resolved. The AWS bank remains a sample, and independent human content review remains outstanding.
 
 No application code was changed during this review. Only this review document is being updated on the dedicated review branch.
+
+
+---
+
+# Review addendum — 15 December 2026
+
+**Reviewed branch:** `main`  
+**Main HEAD reviewed:** `37cd90a1f9e35bfbb204c35d61b890bb3287f495`  
+**Review branch base before this update:** `435c6fceb93e779b2ab778fbfcd20a7c5364c0e5`  
+**Scope:** Full-stack conversion and subsequent follow-up commits on main (12 commits; 95+ changed paths including renames). No pull requests were returned by the repository's all-state PR listing; changes were pushed directly to main.  
+**Method:** GitHub commit history and branch comparison, static inspection of representative application, migration, content, CI and test files. No local build or test execution was performed in this run.
+
+## A. Architecture change — important context
+
+The application at repository root has been replaced by a full-stack implementation:
+- Angular 22 frontend in `web/`
+- Spring Boot 4 / Java 21 API in `api/`
+- MySQL schema and Flyway migrations
+- JSON content in `content/`
+- Earlier static app moved to `static-site/` for reference
+
+The static-site findings below should be understood as applying to the retained legacy application unless explicitly stated otherwise. The current root application is a single-user local app; the API binds to `127.0.0.1` and README says accounts/hosting are not included.
+
+## B. Prior review findings — revalidated against the new architecture
+
+| Prior finding | Current assessment | Evidence / notes |
+|---|---|---|
+| P1.1 local account isolation | **Deferred / not applicable to current single-user mode** | New app has no sign-in or account sync. Do not deploy as multi-user. Old Supabase implementation remains under `static-site/`. |
+| P1.2 synced study-task deletion | **Deferred / legacy only** | New app does not implement study-task cloud sync. |
+| P1.3 historical result snapshots | **Fixed for attempts saved after V3; legacy attempts remain fallback** | `V3__attempt_answer_snapshots.sql`, `AttemptService.java` snapshot record/serialization, `Results` displays saved answer data. Pre-V3 rows have NULL snapshot and still resolve from current content (documented). |
+| P1.4 Claude full mock 1 balance | **Fixed with automated guard** | `content/sets.json` explicitly names 70 questions; `FullMockBalanceTest.java` validates domain deviation. Current listed target allocation: D1 11, D2 14, D3 10, D4 13, D5 10, D6 12. |
+| P1.5 public knowledge base/examples hidden | **Superseded / not in new root app** | Knowledge base and examples are not part of the new full-stack feature set; static version retained. README should continue to avoid advertising these as current root-app features. |
+| P2.1 hidden-tab timer | **Partially fixed, with known limitation** | `web/src/app/core/exam-run.ts` stores a deadline and derives remaining time on reload. However the deadline is localStorage-only and the server does not validate it; clearing browser storage or moving browsers resets the clock. |
+| P2.2 sync races/failure feedback | **Deferred / no cloud sync in new app** | No account sync exists. |
+| P2.3 AWS content depth | **Still open** | `content/sets.json` has one 16-question AWS sample set, not a full-length mock. |
+| P2.4 independent human content review | **Still open** | Labels communicate AI/source status; the reviewed change set does not establish independent human subject-matter verification. |
+| P2.5 rejected fetch promise cache | **Legacy-only / superseded** | New frontend loads API data over HttpClient; old static loader is in `static-site/`. |
+| P2.6 silent local-storage errors | **Still present in new app** | `web/src/app/core/exam-run.ts`, `saveRun()` catches storage exceptions and intentionally ignores them. |
+| P2.7 stale UI after remote sync | **Not applicable** | No remote sync in new app. |
+| P2.8 attempt pagination | **Changed; review required if history grows** | API returns `recent(examId, 20)`; current app exposes only a recent-attempt view, not full pagination. |
+| P2.9 fail-open content mode | **Superseded in new loader** | New server-side content loader explicitly maps allowed question statuses. |
+| P2.10 unsafe AWS placeholder generator | **Fixed by removal** | `tools/make-aws-placeholders.py` deleted; retained static tool folder no longer contains that script. |
+| P2.11 unsafe external URL schemes | **Fixed in server content loader** | `ContentLoader.java` validates eligibility/source URLs as HTTPS; commit f241875 added checks for eligibility and not-eligible links. Confirm all question/source URL paths remain covered. |
+| P2.12 testimonial abuse | **Not applicable to new app** | No testimonial form in current root app. |
+| P3.1 invalid CSS font shorthand | **Fixed in legacy static stylesheet** | Commit 9854dfb changes the invalid shorthand to longhand. |
+| P3.2 CI/browser testing | **Partially fixed** | Workflow runs Maven tests and Angular unit tests. It does not run Angular production build, MySQL integration tests, or the opt-in live test. |
+
+## C. New findings from the full-stack review
+
+### N1 — P1 if the API is ever exposed beyond localhost: no authentication or per-user ownership
+
+**Severity:** P1 for any network-accessible deployment; accepted limitation for current local-only mode.  
+**Evidence:** `api/src/main/resources/application.properties` lines 1–4; `AttemptController.java` lines 20–40; `AttemptService.java` save/find/recent methods; `api/src/main/java/org/certprep/api/web/WebConfig.java`.
+
+The API binds to `127.0.0.1`, and README says sign-in/accounts are not included. This is a meaningful containment measure. However, the attempt endpoints expose saved attempt data by numeric ID and recent attempts globally, with no user identity or ownership predicate. If the bind address is changed, the app is placed behind a public reverse proxy, or deployment guidance is added without authentication, users could read or create attempts belonging to others.
+
+**Required before public/multi-user deployment:**
+- Implement authentication and derive owner identity from a verified server-side principal.
+- Add owner/user foreign keys to attempts and enforce ownership in every read/write query.
+- Never accept an owner ID from request JSON as authorization.
+- Add tests proving one user cannot read, list, update, or infer another user's attempts.
+- Keep the loopback bind as a default until those controls exist.
+
+**Reproduction for an exposed deployment:** With two saved attempts, request `GET /api/attempts` and `GET /api/attempts/{id}` without credentials; current controller has no authentication/ownership layer. This is not remotely exploitable while the API remains bound to loopback and is not proxied.
+
+### N2 — P2: exam-run persistence failures are silently swallowed
+
+**Severity:** P2.  
+**Evidence:** `web/src/app/core/exam-run.ts`, `saveRun()` catch block (around lines 35–40).
+
+When localStorage is full or blocked, `saveRun` catches and ignores the exception. The UI continues the exam but cannot survive refresh; a user may lose answers without any warning. This is the same class of issue as prior P2.6 and remains in the new app.
+
+**Fix:** Return a persistence result or expose a storage-health signal. Display a visible warning that refresh/closing the tab may lose the current run. Do not claim autosave when persistence failed.
+
+**Acceptance tests:** Mock `setItem` to throw; verify warning is visible, exam remains usable, and the user is not told progress is safely saved.
+
+### N3 — P1 for secure/authoritative exam use: browser owns the deadline and submission duration
+
+**Severity:** P1 if results are used for certification, rankings, or trusted assessment; P2 for casual practice.  
+**Evidence:** `web/src/app/core/exam-run.ts` deadline and `toAttemptRequest()`; `api/src/main/java/org/certprep/api/attempt/AttemptRequest.java`; `AttemptService.java` stores client-provided `seconds` and `timeUp` without a server-created session/deadline.
+
+The frontend correctly uses a fixed wall-clock deadline across reloads. However, the deadline lives only in localStorage. The API accepts client-provided elapsed seconds and timeUp flag and has no record of when the mock began. Clearing localStorage, editing it, or submitting a handcrafted request can reset/alter timing. README now explicitly documents this limitation, which is good disclosure.
+
+**Fix before authoritative exam use:** Create a server-side exam session at start, persist start/deadline and allowed question set, bind it to an authenticated user, and calculate elapsed/time-up status on the server. Keep practice checking separate from mock-session answer disclosure.
+
+### N4 — P2: practice answer-check endpoint can reveal keys during a mock
+
+**Severity:** P2 for casual practice, P1 if mock scores are treated as secure.  
+**Evidence:** `api/src/main/java/org/certprep/api/question/QuestionController.java`, `POST /api/questions/{questionId}/check`.
+
+The endpoint returns `correctChoiceIds` and explanations for any active question ID. The same endpoint can be called while a mock exam is in progress. README explicitly documents this and says mock scores are honour-system until there is sign-in and a server-side exam session. This is therefore a known product limitation, not a hidden vulnerability.
+
+**Fix for secure mock mode:** Require a practice context for `/check`; use server-side exam sessions and do not reveal correct answers until submission.
+
+### N5 — P2: CI does not run production build or real MySQL validation
+
+**Severity:** P2.  
+**Evidence:** `.github/workflows/test.yml`; `web/package.json`; `api/src/test/resources/application-test.properties`.
+
+CI runs `./mvnw test` using H2 in MySQL compatibility mode and `npm test`. The package has a production `build` script but CI does not call it. A separate `test:live` script exists but is opt-in and expects a running API/MySQL; it is not run in CI. H2 is useful but cannot guarantee MySQL-specific migration, collation, SQL, and Flyway behavior.
+
+**Fix:** Add Angular production build to CI. Add a MySQL 8.4 service/container job for Flyway migration and core integration tests. Keep the live test opt-in locally if needed, but add deterministic integration coverage in CI.
+
+### N6 — P2: attempt history is capped at 20 without pagination
+
+**Severity:** P2 if users expect long-term history.  
+**Evidence:** `AttemptController.java` `recent(..., 20)`; `AttemptService.java` recent query; `web/src/app/api/api.ts` attempts(examId).
+
+The API only returns the most recent 20 attempts. This may be intentional for a compact history widget, but there is no cursor/offset API or UI indication that older attempts are omitted.
+
+**Fix:** Add page/limit or cursor pagination and an explicit UI affordance for older attempts, or document a 20-attempt retention/display limit.
+
+### N7 — P2: legacy static application remains in the repository and can be mistaken for the active product
+
+**Severity:** P2 operational/documentation risk.  
+**Evidence:** root `README.md`, `static-site/README.md`, `static-site/` tree.
+
+The full-stack app is at repository root; the old static app is retained under `static-site/`. Root README identifies it as reference-only, which is helpful, but deployment instructions must consistently deploy the Angular build and API, not accidentally publish the old static app. The legacy app still contains its own Supabase and static content behavior, so maintainers may accidentally patch the wrong implementation.
+
+**Fix:** Add explicit active-app labels to static-site docs and consider an archive branch or separate repository once the new app stabilizes. Ensure deployment instructions point only to root app.
+
+## D. Positive changes verified in source
+
+- Flyway migrations replace ad-hoc schema initialization; V1 baseline, V2 explicit set question membership, V3 immutable answer snapshots.
+- Migration baseline handling was added for existing first-build databases and a migration test was added.
+- Content loader validates HTTPS for key external URLs, validates explicit set question IDs, and deactivates removed content instead of deleting rows.
+- Full mock 1 now explicitly names 70 questions and has a balance test.
+- Retired/removed exams reject new question retrieval and submissions while prior results remain readable; the frontend offers a discard action for a retired open run.
+- Stale-question submission errors are distinguished from other 4xx errors so the frontend preserves answers for recoverable errors.
+- CI is now present and executes Maven and Angular unit-test commands.
+- The API's loopback-only binding is an appropriate default for a single-user local application.
+
+## E. Test and execution evidence
+
+**Not executed by this reviewer in this run:** local Maven tests, npm tests, Angular production build, real MySQL migration, browser automation, live application, or deployment verification.
+
+**Observed from GitHub Actions metadata:** commit `37cd90a1f9e35bfbb204c35d61b890bb3287f495` has workflow run `49377957265` named “Tests”, status `completed`, conclusion `success`. The workflow definition shows that this covers Maven tests on H2 and Angular `npm test`; it does not cover the production build or real MySQL.
+
+The README reports a manual MySQL 8.0.46 check for baseline migration, but that is project documentation, not an independently reproduced test. It explicitly says MySQL 8.4 and macOS have not been tested.
+
+## F. Prioritized next steps
+
+1. Keep the API loopback-only. Do not expose it publicly until authentication, user ownership, and server-side exam sessions are implemented.
+2. Fix localStorage write-failure feedback so users know when an exam run is not persisted.
+3. Add production Angular build and MySQL-backed integration/migration tests to CI.
+4. Decide whether attempt history is intentionally limited to 20; otherwise implement pagination.
+5. Keep AWS content labelled as a 16-question sample until a full, blueprint-mapped bank exists.
+6. Complete independent human subject-matter review of published questions.
+7. Clearly mark `static-site/` as archived/reference-only to prevent accidental deployment or edits to the wrong app.
+
+## G. Status tracker — new architecture
+
+| ID | Priority | Finding | Status |
+|---|---|---|---|
+| N1 | P1 if network-exposed | No auth/user ownership | Deferred; acceptable only while loopback-only |
+| N2 | P2 | Silent localStorage persistence failure | Open |
+| N3 | P1 for authoritative exams | Client-owned deadline/elapsed time | Known limitation; server session required |
+| N4 | P2/P1 secure exam | Practice answer-check exposes keys during mock | Known limitation; README discloses |
+| N5 | P2 | CI omits production build and MySQL job | Open |
+| N6 | P2 | Attempt history capped at 20, no pagination | Open / product decision |
+| N7 | P2 | Legacy static app could be confused with active app | Mitigated by README; improve archive labeling |
+
+**Review conclusion:** The new architecture is a meaningful improvement for a local single-user practice application. It should remain loopback-only. It is not a production multi-user or secure assessment platform yet. The strongest remaining practical issues are silent localStorage failure, missing production-build/MySQL CI coverage, and the intentionally client-controlled exam timer/answer-check limitations.
+
