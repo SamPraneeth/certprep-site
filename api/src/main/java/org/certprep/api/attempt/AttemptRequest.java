@@ -19,7 +19,13 @@ public record AttemptRequest(
         String domainId,
         @NotNull @Min(0) @Max(86_400) Integer seconds,
         Boolean timeUp,
-        @NotNull @Size(max = 300) List<@Valid Answer> answers) {
+        @NotNull @Size(max = 300) List<@Valid Answer> answers,
+        Boolean forAccount) {
+
+    /** True when the web app thinks it is signed in, so a save after the session ended isn't filed as a guest's. */
+    public boolean isForAccount() {
+        return Boolean.TRUE.equals(forAccount);
+    }
 
     public boolean isTimeUp() {
         return Boolean.TRUE.equals(timeUp);

@@ -2,7 +2,8 @@ import { Component, computed, inject, input, OnInit, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { AnswerInput, CheckResult, Question } from '../../api/models';
-import { retiredReason } from '../../core/errors';
+import { isSignedOut, retiredReason } from '../../core/errors';
+import { Auth } from '../../core/auth';
 import { QuestionLabel } from '../../shared/question-label';
 import { QuestionView } from '../../shared/question-view';
 import { SourceLine } from '../../shared/source-line';
@@ -53,6 +54,7 @@ export class Practice implements OnInit {
   readonly domainId = input.required<string>();
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly auth = inject(Auth);
 
   protected readonly questions = signal<Question[]>([]);
   protected readonly i = signal(0);
@@ -105,10 +107,16 @@ export class Practice implements OnInit {
     this.api.saveAttempt({
       examId: this.examId(), mode: 'practice', domainId: this.domainId(),
       seconds: Math.round((Date.now() - this.started) / 1000), timeUp: false, answers: this.answers,
+      forAccount: this.auth.state()?.signedIn === true,
     }).subscribe({
       next: a => this.router.navigate(['/results', a.id]),
-      error: () => {
+      error: err => {
         this.busy.set(false);
+        if (isSignedOut(err)) {
+          this.auth.noticeSignedOut();
+          this.error.set('You were signed out, so this quiz wasn\'t saved. Press See my results again to save it in this browser only.');
+          return;
+        }
         this.error.set('Couldn\'t save this quiz. Check that the API is running, then press See my results again.');
       },
     });

@@ -99,6 +99,8 @@ export interface AttemptRequest {
   seconds: number;
   timeUp: boolean;
   answers: AnswerInput[];
+  /** True while signed in: the API then refuses to file it as a guest's if the session has ended. */
+  forAccount?: boolean;
 }
 
 export interface DomainResult { domainId: string; name: string; correct: number; total: number; percent: number; }

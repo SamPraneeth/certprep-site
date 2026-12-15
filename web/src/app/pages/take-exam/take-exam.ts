@@ -2,7 +2,8 @@ import { Component, computed, inject, input, OnDestroy, OnInit, signal } from '@
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { answeredCount, clearRun, ExamRun, loadRun, saveRun, startRun, tick, toAttemptRequest } from '../../core/exam-run';
-import { retiredReason } from '../../core/errors';
+import { isSignedOut, retiredReason } from '../../core/errors';
+import { Auth } from '../../core/auth';
 import { clock } from '../../core/format';
 import { QuestionLabel } from '../../shared/question-label';
 import { QuestionView } from '../../shared/question-view';
@@ -18,6 +19,8 @@ import { QuestionView } from '../../shared/question-view';
           <p><button type="button" class="main" (click)="startOver()">Start over</button></p>
         } @else if (retired() && run()) {
           <p><button type="button" (click)="discard()">Discard this exam</button></p>
+        } @else if (signedOut()) {
+          <p><a routerLink="/sign-in" [queryParams]="{ returnUrl: '/exams/' + examId() + '/sets/' + setId() }">Sign in again</a></p>
         } @else if (!run()) {
           <p><a [routerLink]="['/exams', examId()]">Back to the exam</a></p>
         }
@@ -85,6 +88,7 @@ export class TakeExam implements OnInit, OnDestroy {
   readonly setId = input.required<string>();
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly auth = inject(Auth);
 
   protected readonly run = signal<ExamRun | null>(null);
   protected readonly view = signal<'question' | 'review'>('question');
@@ -95,6 +99,8 @@ export class TakeExam implements OnInit, OnDestroy {
   protected readonly timeUp = signal(false);
   /** The exam version retired while this run was open, so it can't be saved, only discarded. */
   protected readonly retired = signal(false);
+  /** The sign-in ended before submit, so the API didn't file the exam as a guest's. */
+  protected readonly signedOut = signal(false);
   protected readonly answered = computed(() => (this.run() ? answeredCount(this.run()!) : 0));
   protected readonly unanswered = computed(() => (this.run()?.questions.length ?? 0) - this.answered());
   protected readonly flagged = computed(() => Object.values(this.run()?.flags ?? {}).filter(Boolean).length);
@@ -194,8 +200,10 @@ export class TakeExam implements OnInit, OnDestroy {
     this.submitting.set(true);
     if (timeUp) this.timeUp.set(true);
     this.error.set('');
+    this.signedOut.set(false);
     clearInterval(this.timer);
-    this.api.saveAttempt(toAttemptRequest(run, timeUp)).subscribe({
+    const forAccount = this.auth.state()?.signedIn === true;
+    this.api.saveAttempt({ ...toAttemptRequest(run, timeUp), forAccount }).subscribe({
       next: attempt => {
         clearRun(localStorage, run.examId, run.setId);
         this.router.navigate(['/results', attempt.id]);
@@ -218,6 +226,12 @@ export class TakeExam implements OnInit, OnDestroy {
         }
         // Keep the clock running while the person retries; once time is up it stays at zero.
         if (!timeUp) this.timer = setInterval(() => this.onTick(), 1000);
+        if (isSignedOut(err)) {
+          this.signedOut.set(true);
+          this.auth.noticeSignedOut();
+          this.error.set('You were signed out, so this exam wasn\'t saved. Your answers are still kept in this browser. Sign in again, then press Submit exam to save it to your account, or press Submit exam now to save it in this browser only.');
+          return;
+        }
         this.error.set('Couldn\'t save your exam. Your answers are still kept in this browser. Check that the API is running, then press Submit exam again.');
       },
     });

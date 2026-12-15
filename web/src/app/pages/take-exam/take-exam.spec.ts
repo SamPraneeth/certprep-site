@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Auth } from '../../core/auth';
 import { TakeExam } from './take-exam';
 import { attempt, setQuestions } from '../../testing/fixtures';
 import { buttonByText, click, setup } from '../../testing/setup';
@@ -205,5 +206,33 @@ describe('TakeExam', () => {
     click(buttonByText(s.el, 'Submit exam'));
     await s.fixture.whenStable();
     expect(s.http.expectOne('/api/attempts').request.body.timeUp).toBe(true);
+  });
+
+  it('says the result is meant for the account while signed in', async () => {
+    const s = await start();
+    TestBed.inject(Auth).state.set({ signedIn: true, email: 'me@example.test', guestResults: 0 });
+    await toReview(s);
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    expect(s.http.expectOne('/api/attempts').request.body.forAccount).toBe(true);
+  });
+
+  it('keeps the answers and offers sign-in when the sign-in ended before submit', async () => {
+    const s = await start();
+    TestBed.inject(Auth).state.set({ signedIn: true, email: 'me@example.test', guestResults: 0 });
+    await toReview(s);
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    s.http.expectOne('/api/attempts').flush(
+      { message: 'You were signed out.', code: 'signed-out' }, { status: 401, statusText: 'Unauthorized' });
+    s.http.expectOne('/api/auth/me').flush({ signedIn: false, guestResults: 0 });
+    await s.fixture.whenStable();
+    expect(s.el.textContent).toContain('You were signed out, so this exam wasn\'t saved');
+    const link = s.el.querySelector('a[href^="/sign-in"]') as HTMLAnchorElement;
+    expect(decodeURIComponent(link.getAttribute('href')!)).toContain('returnUrl=/exams/ccao-f/sets/t1');
+    expect(localStorage.getItem('certprep.run.ccao-f.t1')).not.toBeNull();
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    expect(s.http.expectOne('/api/attempts').request.body.forAccount).toBe(false);
   });
 });

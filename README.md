@@ -99,6 +99,7 @@ With an account (email and password, made on **Create account**), results you ta
   ```sql
   UPDATE attempts SET user_id = (SELECT id FROM users WHERE email = 'you@example.com') WHERE user_id IS NULL AND guest_key IS NULL;
   ```
+- **If the sign-in ends while an exam is open** (the API restarted, or 12 hours passed), **Submit exam** doesn't quietly save it as a guest's. The page says you were signed out and keeps your answers: sign in again and submit to save it to your account, or submit again to keep it in this browser only. A practice quiz works the same way, but after signing in you'd take it again.
 - **Sign out** also clears any mock exam left open in this browser.
 - **Not done yet:** no email check, password reset or account deletion (no email is sent), no limit on wrong password tries, and the cookies aren't marked Secure because the app runs on plain HTTP on your own computer. All of these must be added before the site is put on the internet. Creating an account with an email that's already taken says so, which tells someone that the email has an account.
 

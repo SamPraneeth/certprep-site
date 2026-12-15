@@ -111,6 +111,28 @@ class OwnershipTest {
     }
 
     @Test
+    void attemptMeantForAnAccountIsRefusedWhenTheSessionHasEnded() throws Exception {
+        Browser b = new Browser();
+        b.signUp(false);
+        b.session = new MockHttpSession(); // the API restarted or the session timed out
+        MockHttpServletResponse r = b.postJson("/api/attempts", Map.of("examId", "ccao-f", "mode", "exam",
+                "setId", "t1", "seconds", 60, "answers", List.of(), "forAccount", true));
+        assertThat(r.getStatus()).isEqualTo(401);
+        assertThat((String) JsonPath.read(r.getContentAsString(), "$.code")).isEqualTo("signed-out");
+        assertThat(b.guest).as("nothing saved, so no guest cookie").isNull();
+        assertThat(b.listed()).isEmpty();
+    }
+
+    @Test
+    void attemptMeantForAnAccountSavesWhileSignedIn() throws Exception {
+        Browser b = new Browser();
+        b.signUp(false);
+        MockHttpServletResponse r = b.postJson("/api/attempts", Map.of("examId", "ccao-f", "mode", "exam",
+                "setId", "t1", "seconds", 60, "answers", List.of(), "forAccount", true));
+        assertThat(r.getStatus()).isEqualTo(201);
+    }
+
+    @Test
     void guestAttemptSetsHttpOnlyGuestCookie() throws Exception {
         Browser b = new Browser();
         long id = b.takeExam();

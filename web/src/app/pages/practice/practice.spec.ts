@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import { Practice } from './practice';
+import { Auth } from '../../core/auth';
 import { attempt, check, question } from '../../testing/fixtures';
 import { buttonByText, click, setup } from '../../testing/setup';
 
@@ -46,5 +48,29 @@ describe('Practice', () => {
       { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
     expect(el.querySelector('[role=alert]')?.textContent).toContain('retired on 2026-12-01');
+  });
+
+  it('says when the sign-in ended, and saves in this browser on the next press', async () => {
+    const { fixture, http, el } = setup(Practice);
+    TestBed.inject(Auth).state.set({ signedIn: true, email: 'me@example.test', guestResults: 0 });
+    fixture.componentRef.setInput('examId', 'ccao-f');
+    fixture.componentRef.setInput('domainId', '1');
+    fixture.detectChanges();
+    http.expectOne('/api/exams/ccao-f/domains/1/practice?count=10').flush([question('q1')]);
+    await fixture.whenStable();
+    click(el.querySelector('input[value="q1-a"]'));
+    await fixture.whenStable();
+    click(buttonByText(el, 'Check answer'));
+    http.expectOne('/api/questions/q1/check').flush(check(true));
+    await fixture.whenStable();
+    click(buttonByText(el, 'See my results'));
+    const first = http.expectOne('/api/attempts');
+    expect(first.request.body.forAccount).toBe(true);
+    first.flush({ message: 'You were signed out.', code: 'signed-out' }, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/auth/me').flush({ signedIn: false, guestResults: 0 });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('You were signed out, so this quiz wasn\'t saved');
+    click(buttonByText(el, 'See my results'));
+    expect(http.expectOne('/api/attempts').request.body.forAccount).toBe(false);
   });
 });

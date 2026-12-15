@@ -27,6 +27,12 @@ export class Auth {
       .pipe(tap(me => this.state.set(me)));
   }
 
+  /** The API said the session has ended: show this browser as a guest now, then ask the API to be sure. */
+  noticeSignedOut(): void {
+    this.state.set({ signedIn: false, guestResults: 0 });
+    this.load().subscribe({ error: () => {} });
+  }
+
   /** Also forgets exams in progress in this browser, so the next person can't continue one. */
   signOut(): Observable<Me> {
     return this.http.post<void>('/api/auth/sign-out', {}).pipe(
