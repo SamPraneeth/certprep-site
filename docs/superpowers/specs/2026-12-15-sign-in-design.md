@@ -47,8 +47,9 @@ runs on the owner's own computer: no paid services, no email sending.
 
 - Table `users`: id, email (unique, stored trimmed and lower-cased), password_hash, created_at.
 - Passwords hashed with **BCrypt** (cost 12) through Spring's `DelegatingPasswordEncoder`, so the
-  stored hash starts with `{bcrypt}` and a later move to Argon2 can re-hash at the next sign-in.
-  BCrypt is built into Spring Security; Argon2 would add the Bouncy Castle library.
+  stored hash starts with `{bcrypt}`. Nothing re-hashes passwords: there is no move to Argon2 and no
+  re-hash at sign-in in this version. The prefix only means a later change could add one (it would need
+  Spring's `UserDetailsPasswordService` and the Bouncy Castle library). BCrypt is built into Spring Security.
 - Rules: email must look like an email (max 254); password 10 or more characters and at most 72 bytes
   (BCrypt reads no further than 72 bytes, so longer ones are refused rather than silently cut).
   No other composition rules (NIST 800-63B style).

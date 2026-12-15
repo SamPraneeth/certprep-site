@@ -293,4 +293,30 @@ class OwnershipTest {
                 String.class, id));
         assertThat(forger.open(id)).isEqualTo(404);
     }
+
+    @Test
+    void meGivesEachGuestBrowserAStableOwnerOfItsOwn() throws Exception {
+        Browser one = new Browser();
+        String first = JsonPath.read(one.me(), "$.owner");
+        assertThat(one.guest).as("guest cookie set by me").isNotNull();
+        assertThat(first).startsWith("guest:");
+        assertThat((String) JsonPath.read(one.me(), "$.owner")).isEqualTo(first);
+        long id = one.takeExam();
+        assertThat((String) JsonPath.read(one.me(), "$.owner")).as("same browser after saving").isEqualTo(first);
+        assertThat(one.listed()).containsExactly((int) id);
+
+        Browser two = new Browser();
+        assertThat((String) JsonPath.read(two.me(), "$.owner")).startsWith("guest:").isNotEqualTo(first);
+    }
+
+    @Test
+    void meGivesASignedInAccountItsOwnOwner() throws Exception {
+        Browser b = new Browser();
+        String guest = JsonPath.read(b.me(), "$.owner");
+        b.signUp(false);
+        String account = JsonPath.read(b.me(), "$.owner");
+        assertThat(account).startsWith("user:").isNotEqualTo(guest);
+        b.signOut();
+        assertThat((String) JsonPath.read(b.me(), "$.owner")).isEqualTo(guest);
+    }
 }

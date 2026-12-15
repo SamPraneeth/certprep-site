@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import org.certprep.api.attempt.AttemptService;
@@ -49,7 +50,11 @@ class AuthController {
     record SignInRequest(String email, String password) {
     }
 
-    record MeView(boolean signedIn, String email, int guestResults, Integer moved) {
+    /**
+     * owner names whose exams in progress this browser may resume: "user:<id>" signed in, otherwise
+     * "guest:" and the start of this browser's guest key (never the cookie itself).
+     */
+    record MeView(boolean signedIn, String email, int guestResults, Integer moved, String owner) {
     }
 
     private final AccountRepository accounts;
@@ -60,6 +65,7 @@ class AuthController {
     private final SecurityContextRepository contexts;
     private final ChangeSessionIdAuthenticationStrategy sessionFixation = new ChangeSessionIdAuthenticationStrategy();
     private final CsrfAuthenticationStrategy csrfRenewal;
+    private final CookieCsrfTokenRepository csrfTokens;
 
     AuthController(AccountRepository accounts, AttemptService attempts, OwnerResolver owners, PasswordEncoder encoder, AuthenticationManager authenticationManager,
             SecurityContextRepository contexts, CookieCsrfTokenRepository csrfTokens) {
@@ -69,15 +75,23 @@ class AuthController {
         this.encoder = encoder;
         this.authenticationManager = authenticationManager;
         this.contexts = contexts;
+        this.csrfTokens = csrfTokens;
         this.csrfRenewal = new CsrfAuthenticationStrategy(csrfTokens);
         this.csrfRenewal.setRequestHandler(new CsrfTokenRequestAttributeHandler());
     }
 
-    /** Also sets the XSRF-TOKEN cookie the web app needs for its first POST. */
+    /**
+     * Also sets the XSRF-TOKEN cookie the web app needs for its first POST, and gives a guest browser its
+     * guest cookie now, so an exam started before the first save already has a fixed owner.
+     */
     @GetMapping("/me")
-    MeView me(Authentication auth, CsrfToken csrf, HttpServletRequest req) {
+    MeView me(Authentication auth, CsrfToken csrf, HttpServletRequest req, HttpServletResponse res) {
         csrf.getToken();
-        return view(auth, req, null);
+        if (isSignedIn(auth)) {
+            return view(auth, req, null);
+        }
+        String guestKey = owners.forSaving(req, res).guestKey();
+        return new MeView(false, null, attempts.countGuest(guestKey), null, guestOwner(guestKey));
     }
 
     @PostMapping("/sign-up")
@@ -126,13 +140,16 @@ class AuthController {
         }
     }
 
+    /** Also replaces the CSRF token, so a token read while signed in is no good afterwards. */
     @PostMapping("/sign-out")
-    ResponseEntity<Void> signOut(HttpServletRequest req) {
+    ResponseEntity<Void> signOut(HttpServletRequest req, HttpServletResponse res) {
         HttpSession session = req.getSession(false);
         if (session != null) {
             session.invalidate();
         }
         SecurityContextHolder.clearContext();
+        csrfTokens.saveToken(null, req, res);
+        csrfTokens.saveToken(csrfTokens.generateToken(req), req, res);
         return ResponseEntity.noContent().build();
     }
 
@@ -154,9 +171,18 @@ class AuthController {
     /** guestResults counts this browser's guest attempts; it is 0 while signed in (they aren't shown then). */
     private MeView view(Authentication auth, HttpServletRequest req, Integer moved) {
         if (auth != null && auth.getPrincipal() instanceof AccountUser user) {
-            return new MeView(true, user.getUsername(), 0, moved);
+            return new MeView(true, user.getUsername(), 0, moved, "user:" + user.id());
         }
-        return new MeView(false, null, attempts.countGuest(owners.guestKey(req)), null);
+        String guestKey = owners.guestKey(req);
+        return new MeView(false, null, attempts.countGuest(guestKey), null, guestOwner(guestKey));
+    }
+
+    private static boolean isSignedIn(Authentication auth) {
+        return auth != null && auth.getPrincipal() instanceof AccountUser;
+    }
+
+    private static String guestOwner(String guestKey) {
+        return guestKey == null ? null : "guest:" + guestKey.substring(0, 16);
     }
 
     private static ResponseEntity<?> wrong() {
@@ -169,6 +195,7 @@ class AuthController {
     }
 
     static String normalise(String email) {
-        return email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
+        // NFC first, so "é" typed as one character or as e + accent is the same email.
+        return email == null ? "" : Normalizer.normalize(email.strip(), Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
     }
 }

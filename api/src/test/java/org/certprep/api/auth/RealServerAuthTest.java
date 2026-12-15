@@ -76,4 +76,19 @@ class RealServerAuthTest {
         assertThat(call("POST", "/api/auth/sign-out", null, cookie("XSRF-TOKEN")).statusCode()).isEqualTo(204);
         assertThat(call("GET", "/api/auth/me", null, null).body()).contains("\"signedIn\":false");
     }
+
+    @Test
+    void signOutIssuesAFreshCsrfToken() throws Exception {
+        String body = "{\"email\":\"" + AuthTest.newEmail() + "\",\"password\":\"" + AuthTest.PASSWORD + "\"}";
+        call("GET", "/api/auth/me", null, null);
+        assertThat(call("POST", "/api/auth/sign-up", body, cookie("XSRF-TOKEN")).statusCode()).isEqualTo(201);
+        String signedInToken = cookie("XSRF-TOKEN");
+
+        assertThat(call("POST", "/api/auth/sign-out", null, signedInToken).statusCode()).isEqualTo(204);
+        String fresh = cookie("XSRF-TOKEN");
+        assertThat(fresh).isNotBlank().isNotEqualTo(signedInToken);
+
+        assertThat(call("POST", "/api/auth/sign-in", body, signedInToken).statusCode()).as("old token").isEqualTo(403);
+        assertThat(call("POST", "/api/auth/sign-in", body, fresh).statusCode()).isEqualTo(200);
+    }
 }

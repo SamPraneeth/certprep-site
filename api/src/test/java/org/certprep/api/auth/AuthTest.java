@@ -161,4 +161,18 @@ class AuthTest {
         mvc.perform(get("/api/auth/me").header("Authorization", "Basic " + basic))
                 .andExpect(jsonPath("$.signedIn", is(false)));
     }
+
+    @Test
+    void anEmailTypedWithAComposedOrDecomposedAccentIsTheSameAccount() throws Exception {
+        long n = System.nanoTime();
+        String decomposed = "jose\u0301" + n + "@example.test"; // e + combining acute, as some keyboards send it
+        String composed = "jos\u00e9" + n + "@example.test";
+        signUp(decomposed);
+        assertThat(jdbc.queryForObject("SELECT email FROM users WHERE email LIKE ?", String.class,
+                "jos%" + n + "@example.test")).as("stored as NFC").isEqualTo(composed);
+        assertThat(send("/api/auth/sign-in", Map.of("email", composed, "password", PASSWORD), null)
+                .getResponse().getStatus()).isEqualTo(200);
+        assertThat(send("/api/auth/sign-up", Map.of("email", composed, "password", PASSWORD), null)
+                .getResponse().getStatus()).isEqualTo(409);
+    }
 }
