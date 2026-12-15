@@ -1,5 +1,6 @@
 package org.certprep.api.web;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -53,7 +54,7 @@ class ApiTest {
     }
 
     private String postJson(String url, Object body, int expectedStatus) throws Exception {
-        return mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+        return mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
                 .andExpect(status().is(expectedStatus))
                 .andReturn().getResponse().getContentAsString();
     }
@@ -169,7 +170,7 @@ class ApiTest {
 
     @Test
     void invalidRequestsDoNotEchoInternalErrors() throws Exception {
-        String body = mvc.perform(post("/api/attempts").contentType(MediaType.APPLICATION_JSON).content("{not json"))
+        String body = mvc.perform(post("/api/attempts").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString();
         assertThat(body).doesNotContain("Exception").doesNotContain("jackson");
     }
@@ -218,7 +219,7 @@ class ApiTest {
         request.put("timeUp", false);
         request.put("answers", answers);
 
-        String created = mvc.perform(post("/api/attempts").contentType(MediaType.APPLICATION_JSON)
+        String created = mvc.perform(post("/api/attempts").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", startsWith("/api/attempts/")))

@@ -1,5 +1,6 @@
 package org.certprep.api.attempt;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -56,7 +57,7 @@ class AttemptSnapshotTest {
         request.put("domainId", "2");
         request.put("seconds", 30);
         request.put("answers", List.of(answer));
-        String body = mvc.perform(post("/api/attempts").contentType(MediaType.APPLICATION_JSON)
+        String body = mvc.perform(post("/api/attempts").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(request)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return ((Number) JsonPath.read(body, "$.id")).longValue();
