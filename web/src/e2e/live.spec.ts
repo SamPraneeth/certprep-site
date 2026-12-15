@@ -6,7 +6,14 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app/app.routes';
 
-const toApi: HttpInterceptorFn = (req, next) => next(req.clone({ url: 'http://localhost:8080' + req.url }));
+// The test's fetch keeps no cookies, so this plays the browser's part: a made-up guest cookie
+// (any 43 URL-safe characters) and the CSRF token from /api/auth/me, sent with every call.
+const guest = 'live-test-guest-' + 'x'.repeat(27);
+let xsrf = '';
+const toApi: HttpInterceptorFn = (req, next) => next(req.clone({
+  url: 'http://localhost:8080' + req.url,
+  setHeaders: { Cookie: `certprep_guest=${guest}; XSRF-TOKEN=${xsrf}`, 'X-XSRF-TOKEN': xsrf },
+}));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 async function until(h: RouterTestingHarness, test: () => boolean, ms = 8000) {
   for (let t = 0; t < ms; t += 100) { await wait(100); h.fixture.detectChanges(); if (test()) return; }
@@ -17,6 +24,9 @@ const live = (globalThis as { process?: { env: Record<string, string | undefined
 
 describe.skipIf(!live)('live', () => {
   it('lists exams from MySQL and saves a scored attempt with labels', async () => {
+    const me = await fetch('http://localhost:8080/api/auth/me');
+    xsrf = me.headers.getSetCookie().map(c => c.match(/^XSRF-TOKEN=([^;]*)/)?.[1]).find(Boolean) ?? '';
+    expect(xsrf).not.toBe('');
     TestBed.configureTestingModule({ providers: [provideHttpClient(withFetch(), withInterceptors([toApi])), provideRouter(routes, withComponentInputBinding())] });
     const h = await RouterTestingHarness.create('/');
     const el = () => h.routeNativeElement as HTMLElement;
