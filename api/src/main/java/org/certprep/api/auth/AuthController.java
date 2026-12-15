@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import org.certprep.api.attempt.AttemptService;
 import org.certprep.api.auth.AccountRepository.AccountUser;
 import org.certprep.api.web.ApiErrors.BadRequest;
 import org.certprep.api.web.ApiErrors.Conflict;
@@ -52,15 +53,19 @@ class AuthController {
     }
 
     private final AccountRepository accounts;
+    private final AttemptService attempts;
+    private final OwnerResolver owners;
     private final PasswordEncoder encoder;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository contexts;
     private final ChangeSessionIdAuthenticationStrategy sessionFixation = new ChangeSessionIdAuthenticationStrategy();
     private final CsrfAuthenticationStrategy csrfRenewal;
 
-    AuthController(AccountRepository accounts, PasswordEncoder encoder, AuthenticationManager authenticationManager,
+    AuthController(AccountRepository accounts, AttemptService attempts, OwnerResolver owners, PasswordEncoder encoder, AuthenticationManager authenticationManager,
             SecurityContextRepository contexts, CookieCsrfTokenRepository csrfTokens) {
         this.accounts = accounts;
+        this.attempts = attempts;
+        this.owners = owners;
         this.encoder = encoder;
         this.authenticationManager = authenticationManager;
         this.contexts = contexts;
@@ -70,9 +75,9 @@ class AuthController {
 
     /** Also sets the XSRF-TOKEN cookie the web app needs for its first POST. */
     @GetMapping("/me")
-    MeView me(Authentication auth, CsrfToken csrf) {
+    MeView me(Authentication auth, CsrfToken csrf, HttpServletRequest req) {
         csrf.getToken();
-        return view(auth, null);
+        return view(auth, req, null);
     }
 
     @PostMapping("/sign-up")
@@ -89,13 +94,23 @@ class AuthController {
             throw new BadRequest("That password is too long. Use at most " + MAX_PASSWORD_BYTES
                     + " bytes (fewer characters if it has accents or emoji).", "bad-password");
         }
+        long userId;
         try {
-            accounts.create(email, encoder.encode(password));
+            userId = accounts.create(email, encoder.encode(password));
         } catch (DuplicateKeyException e) {
             throw new Conflict("An account with this email already exists. Sign in instead.", "email-taken");
         }
+        // Only when asked: a shared computer's guest results may be someone else's.
+        int moved = 0;
+        if (Boolean.TRUE.equals(body.moveGuestResults())) {
+            String guestKey = owners.guestKey(req);
+            if (guestKey != null) {
+                moved = attempts.moveGuestToUser(guestKey, userId);
+                owners.clearGuest(res);
+            }
+        }
         Authentication auth = signIn(email, password, req, res);
-        return ResponseEntity.status(HttpStatus.CREATED).body(view(auth, 0));
+        return ResponseEntity.status(HttpStatus.CREATED).body(view(auth, req, moved));
     }
 
     @PostMapping("/sign-in")
@@ -105,7 +120,7 @@ class AuthController {
             return wrong();
         }
         try {
-            return ResponseEntity.ok(view(signIn(normalise(body.email()), password, req, res), null));
+            return ResponseEntity.ok(view(signIn(normalise(body.email()), password, req, res), req, null));
         } catch (AuthenticationException e) {
             return wrong();
         }
@@ -136,11 +151,12 @@ class AuthController {
         return auth;
     }
 
-    private MeView view(Authentication auth, Integer moved) {
+    /** guestResults counts this browser's guest attempts; it is 0 while signed in (they aren't shown then). */
+    private MeView view(Authentication auth, HttpServletRequest req, Integer moved) {
         if (auth != null && auth.getPrincipal() instanceof AccountUser user) {
             return new MeView(true, user.getUsername(), 0, moved);
         }
-        return new MeView(false, null, 0, null);
+        return new MeView(false, null, attempts.countGuest(owners.guestKey(req)), null);
     }
 
     private static ResponseEntity<?> wrong() {

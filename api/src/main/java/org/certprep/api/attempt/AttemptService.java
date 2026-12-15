@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.certprep.api.auth.Owner;
 import org.certprep.api.exam.ExamRepository;
 import org.certprep.api.question.QuestionRepository;
 import org.certprep.api.question.QuestionRepository.Filter;
@@ -71,7 +72,7 @@ public class AttemptService {
     }
 
     @Transactional
-    public long save(AttemptRequest req) {
+    public long save(AttemptRequest req, Owner owner) {
         if (!"exam".equals(req.mode()) && !"practice".equals(req.mode())) {
             throw new BadRequest("mode must be exam or practice");
         }
@@ -130,8 +131,8 @@ public class AttemptService {
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement("""
                     INSERT INTO attempts (exam_id, exam_version, mode, set_id, domain_id, correct, total, seconds,
-                                          time_up, finished_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                          time_up, finished_at, user_id, guest_key)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, exam.id());
             ps.setString(2, exam.version());
@@ -143,6 +144,8 @@ public class AttemptService {
             ps.setInt(8, req.seconds());
             ps.setBoolean(9, req.isTimeUp());
             ps.setTimestamp(10, Timestamp.from(Instant.now()));
+            ps.setObject(11, owner.userId());
+            ps.setString(12, owner.signedIn() ? null : owner.guestKey());
             return ps;
         }, key);
         long attemptId = key.getKey().longValue();
@@ -167,12 +170,45 @@ public class AttemptService {
         return attemptId;
     }
 
-    public Optional<AttemptView> find(long id) {
+    /**
+     * The attempt if the caller may see it: their own (account or guest browser), or one saved before
+     * sign-in existed (no owner at all), which anyone with its address can still open.
+     */
+    public Optional<AttemptView> find(long id, Owner owner) {
         List<Map<String, Object>> rows = jdbc.queryForList("SELECT * FROM attempts WHERE id = ?", id);
-        if (rows.isEmpty()) {
+        if (rows.isEmpty() || !visibleTo(rows.get(0), owner)) {
             return Optional.empty();
         }
-        Map<String, Object> a = rows.get(0);
+        return Optional.of(view(id, rows.get(0)));
+    }
+
+    private static boolean visibleTo(Map<String, Object> row, Owner owner) {
+        Object userId = row.get("user_id");
+        Object guestKey = row.get("guest_key");
+        if (userId == null && guestKey == null) {
+            return true;
+        }
+        if (userId != null) {
+            return owner.signedIn() && ((Number) userId).longValue() == owner.userId();
+        }
+        return !owner.signedIn() && guestKey.equals(owner.guestKey());
+    }
+
+    /** How many attempts this guest browser has saved. */
+    public int countGuest(String guestKey) {
+        return guestKey == null ? 0 : jdbc.queryForObject(
+                "SELECT COUNT(*) FROM attempts WHERE guest_key = ? AND user_id IS NULL", Integer.class, guestKey);
+    }
+
+    /** Gives every attempt of this guest browser to the account. Returns how many moved. */
+    @Transactional
+    public int moveGuestToUser(String guestKey, long userId) {
+        return guestKey == null ? 0 : jdbc.update(
+                "UPDATE attempts SET user_id = ?, guest_key = NULL WHERE guest_key = ? AND user_id IS NULL",
+                userId, guestKey);
+    }
+
+    private AttemptView view(long id, Map<String, Object> a) {
         String examId = (String) a.get("exam_id");
         ExamView exam = exams.find(examId).orElseThrow();
         Map<String, DomainView> domains = new LinkedHashMap<>();
@@ -217,10 +253,10 @@ public class AttemptService {
         String domainName = domainId == null ? null : Optional.ofNullable(domains.get(domainId)).map(DomainView::name).orElse(domainId);
         int correct = ((Number) a.get("correct")).intValue();
         int total = ((Number) a.get("total")).intValue();
-        return Optional.of(new AttemptView(id, examId, exam.name(), (String) a.get("exam_version"),
+        return new AttemptView(id, examId, exam.name(), (String) a.get("exam_version"),
                 (String) a.get("mode"), setId, setName, domainId, domainName, correct, total, percent(correct, total),
                 ((Number) a.get("seconds")).intValue(), bool(a.get("time_up")), instant(a.get("finished_at")),
-                domainResults, answers));
+                domainResults, answers);
     }
 
     /** The question as it was shown, from the copy saved with the answer. */
@@ -259,12 +295,24 @@ public class AttemptService {
     }
 
     /** Newest first, without the per-question review. */
-    public List<AttemptView> recent(String examId, int limit) {
+    public List<AttemptView> recent(String examId, int limit, Owner owner) {
+        String who;
+        Object key;
+        if (owner.signedIn()) {
+            who = "user_id = ?";
+            key = owner.userId();
+        } else if (owner.guestKey() != null) {
+            who = "guest_key = ? AND user_id IS NULL";
+            key = owner.guestKey();
+        } else {
+            return List.of();
+        }
         List<Long> ids = examId == null
-                ? jdbc.queryForList("SELECT id FROM attempts ORDER BY id DESC LIMIT ?", Long.class, limit)
-                : jdbc.queryForList("SELECT id FROM attempts WHERE exam_id = ? ORDER BY id DESC LIMIT ?", Long.class,
-                        examId, limit);
-        return ids.stream().map(i -> find(i).orElseThrow()).map(v -> new AttemptView(v.id(), v.examId(),
+                ? jdbc.queryForList("SELECT id FROM attempts WHERE " + who + " ORDER BY id DESC LIMIT ?", Long.class,
+                        key, limit)
+                : jdbc.queryForList("SELECT id FROM attempts WHERE " + who + " AND exam_id = ? ORDER BY id DESC LIMIT ?",
+                        Long.class, key, examId, limit);
+        return ids.stream().map(i -> find(i, owner).orElseThrow()).map(v -> new AttemptView(v.id(), v.examId(),
                 v.examName(), v.examVersion(), v.mode(), v.setId(), v.setName(), v.domainId(), v.domainName(),
                 v.correct(), v.total(), v.percent(), v.seconds(), v.timeUp(), v.finishedAt(), v.domains(), null))
                 .toList();
