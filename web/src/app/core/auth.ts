@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, switchMap, tap } from 'rxjs';
+import { catchError, Observable, of, switchMap, tap } from 'rxjs';
 import { Me } from '../api/models';
 import { clearAllRuns } from './exam-run';
 
@@ -16,6 +16,13 @@ export class Auth {
 
   load(): Observable<Me> {
     return this.http.get<Me>('/api/auth/me').pipe(tap(me => this.state.set(me)));
+  }
+
+  /** Who is here, asking the API only if that isn't known yet. If the API can't be reached, a guest. */
+  ready(): Observable<Me> {
+    const known = this.state();
+    if (known?.owner) return of(known);
+    return this.load().pipe(catchError(() => of({ signedIn: false, guestResults: 0 } as Me)));
   }
 
   signIn(email: string, password: string): Observable<Me> {
@@ -39,6 +46,11 @@ export class Auth {
       tap(() => clearAllRuns(localStorage)),
       switchMap(() => this.load()));
   }
+}
+
+/** The owner an exam in progress is saved under ("guest" when the API couldn't say). */
+export function ownerOf(me: Me | null | undefined): string {
+  return me?.owner ?? 'guest';
 }
 
 /** A return address inside this site only (never another site, even with //). */

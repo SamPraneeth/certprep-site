@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
-import { answeredCount, clearRun, ExamRun, loadRun, saveRun, startRun, tick, toAttemptRequest } from '../../core/exam-run';
+import { answeredCount, clearRun, ExamRun, hasRun, loadRun, saveRun, startRun, tick, toAttemptRequest } from '../../core/exam-run';
 import { isSignedOut, retiredReason } from '../../core/errors';
-import { Auth } from '../../core/auth';
+import { Auth, ownerOf } from '../../core/auth';
 import { clock } from '../../core/format';
 import { QuestionLabel } from '../../shared/question-label';
 import { QuestionView } from '../../shared/question-view';
@@ -108,13 +108,15 @@ export class TakeExam implements OnInit, OnDestroy {
   protected readonly clockText = computed(() => clock(this.run()?.remainingSeconds ?? 0));
 
   private timer?: ReturnType<typeof setInterval>;
+  /** This tab has stored the run at least once, so finding it gone means a sign-out cleared it. */
+  private stored = false;
 
   ngOnInit() {
-    this.load();
+    this.auth.ready().subscribe(me => this.load(ownerOf(me)));
   }
 
-  private load() {
-    const saved = loadRun(localStorage, this.examId(), this.setId());
+  private load(owner: string) {
+    const saved = loadRun(localStorage, owner, this.examId(), this.setId());
     if (saved) {
       this.begin(saved);
       return;
@@ -125,7 +127,7 @@ export class TakeExam implements OnInit, OnDestroy {
           this.error.set('No questions are published for this set yet.');
           return;
         }
-        this.begin(startRun(this.examId(), data));
+        this.begin(startRun(this.examId(), data, owner));
       },
       error: err => this.error.set(retiredReason(err)
         ?? (err.status === 404 ? 'There is no such mock exam.' : 'Couldn\'t reach the API.')),
@@ -146,12 +148,28 @@ export class TakeExam implements OnInit, OnDestroy {
     const run = this.run();
     if (!run || this.submitting()) return;
     this.update(tick(run));
-    if (this.run()!.remainingSeconds <= 0) this.submit(true);
+    const now = this.run();
+    if (now && now.remainingSeconds <= 0) this.submit(true);
   }
 
   private update(run: ExamRun) {
+    // Someone signed out in this browser: another tab cleared the exam, or this tab now has another owner.
+    // (After a sign-in that ended on the server, the page keeps the exam so it can still be submitted.)
+    const gone = this.stored && !hasRun(localStorage, run);
+    const otherOwner = !this.signedOut() && ownerOf(this.auth.state()) !== run.owner;
+    if (gone || otherOwner) {
+      this.close();
+      return;
+    }
     this.run.set(run);
-    saveRun(localStorage, run);
+    this.stored = saveRun(localStorage, run) || this.stored;
+  }
+
+  private close() {
+    clearInterval(this.timer);
+    this.run.set(null);
+    this.stored = false;
+    this.error.set('This exam was closed because someone signed out in this browser. Its answers weren\'t kept.');
   }
 
   protected answer(questionId: string, choiceIds: string[]) {
@@ -168,19 +186,20 @@ export class TakeExam implements OnInit, OnDestroy {
   protected startOver() {
     const run = this.run();
     clearInterval(this.timer);
-    if (run) clearRun(localStorage, run.examId, run.setId);
+    if (run) clearRun(localStorage, run);
+    this.stored = false;
     this.run.set(null);
     this.stale.set(false);
     this.timeUp.set(false);
     this.error.set('');
     this.view.set('question');
-    this.load();
+    this.load(run?.owner ?? ownerOf(this.auth.state()));
   }
 
   protected discard() {
     const run = this.run();
     clearInterval(this.timer);
-    if (run) clearRun(localStorage, run.examId, run.setId);
+    if (run) clearRun(localStorage, run);
     this.router.navigate(['/exams', this.examId()]);
   }
 
@@ -195,7 +214,8 @@ export class TakeExam implements OnInit, OnDestroy {
     if (!current || this.submitting()) return;
     // Count the clock up to now, so a retry after a failed save sends the time really used.
     this.update(tick(current));
-    const run = this.run()!;
+    const run = this.run();
+    if (!run) return;
     timeUp = timeUp || run.remainingSeconds <= 0;
     this.submitting.set(true);
     if (timeUp) this.timeUp.set(true);
@@ -205,7 +225,7 @@ export class TakeExam implements OnInit, OnDestroy {
     const forAccount = this.auth.state()?.signedIn === true;
     this.api.saveAttempt({ ...toAttemptRequest(run, timeUp), forAccount }).subscribe({
       next: attempt => {
-        clearRun(localStorage, run.examId, run.setId);
+        clearRun(localStorage, run);
         this.router.navigate(['/results', attempt.id]);
       },
       error: err => {

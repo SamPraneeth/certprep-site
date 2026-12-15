@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ownerOf } from './auth';
 import { Auth } from './auth';
 
 describe('Auth', () => {
@@ -44,5 +45,20 @@ describe('Auth', () => {
     expect(localStorage.getItem('certprep.run.ccao-f.t1')).toBeNull();
     http.expectOne('/api/auth/me').flush({ signedIn: false, guestResults: 1 });
     expect(auth.state()).toEqual({ signedIn: false, guestResults: 1 });
+  });
+
+  it('knows who it is without asking again once loaded', () => {
+    auth.state.set({ signedIn: false, guestResults: 0, owner: 'guest:abc' });
+    let got = '';
+    auth.ready().subscribe(me => (got = ownerOf(me)));
+    http.expectNone('/api/auth/me');
+    expect(got).toBe('guest:abc');
+  });
+
+  it('asks the API when it does not know yet, and treats an unreachable API as a guest', () => {
+    let got = '';
+    auth.ready().subscribe(me => (got = ownerOf(me)));
+    http.expectOne('/api/auth/me').flush(null, { status: 0, statusText: 'Unknown Error' });
+    expect(got).toBe('guest');
   });
 });

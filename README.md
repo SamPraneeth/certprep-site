@@ -91,16 +91,16 @@ You don't need an account to take exams. Without one, your results belong to thi
 
 With an account (email and password, made on **Create account**), results you take while signed in belong to the account, and you see them on any browser where you sign in. Nobody sees anyone else's results: opening someone else's result by its number says it doesn't exist.
 
-- **Passwords:** at least 10 characters (at most 72 bytes, a limit of BCrypt), stored only as a BCrypt hash (cost 12). Emails are matched without regard to case or spaces at the ends.
+- **Passwords:** at least 10 characters (at most 72 bytes, a limit of BCrypt), stored only as a BCrypt hash (cost 12). Emails are matched without regard to case or spaces at the ends, and an accented letter counts the same whether it was typed as one character or as a letter plus an accent (Unicode NFC).
 - **Staying signed in:** a session cookie (`JSESSIONID`, readable only by the API, same-site), kept in the API's memory. It ends after 12 hours without use, when you press **Sign out**, or when the API restarts. Sign-in and sign-up give a new session id, so an id someone planted before can't be reused.
-- **Forms:** every POST must carry the `XSRF-TOKEN` cookie's value in an `X-XSRF-TOKEN` header. The Angular app does this by itself; a call without it gets 403 and "The page is out of date."
+- **Forms:** every POST must carry the `XSRF-TOKEN` cookie's value in an `X-XSRF-TOKEN` header. The Angular app does this by itself; a call without it gets 403 and "The page is out of date." The token is replaced at sign-in, sign-up and sign-out.
 - **Results taken before you made an account:** on **Create account**, if this browser has results, a box (off unless you tick it) moves them to the new account. Signing in to an existing account never moves anything.
 - **Results saved before this version** have no owner. They still open from their link, but they aren't listed for anyone. To claim them for your account, run this once in MySQL after you've created the account (put in your own email):
   ```sql
   UPDATE attempts SET user_id = (SELECT id FROM users WHERE email = 'you@example.com') WHERE user_id IS NULL AND guest_key IS NULL;
   ```
 - **If the sign-in ends while an exam is open** (the API restarted, or 12 hours passed), **Submit exam** doesn't quietly save it as a guest's. The page says you were signed out and keeps your answers: sign in again and submit to save it to your account, or submit again to keep it in this browser only. A practice quiz works the same way, but after signing in you'd take it again.
-- **Sign out** also clears any mock exam left open in this browser.
+- **Mock exams in progress** are kept in the browser under whoever started them (the account, or this browser's guest cookie), so on a shared computer nobody can pick up someone else's. **Sign out** clears every one of them, and a tab still open on an exam closes it within a second instead of saving it again.
 - **Not done yet:** no email check, password reset or account deletion (no email is sent), no limit on wrong password tries, and the cookies aren't marked Secure because the app runs on plain HTTP on your own computer. All of these must be added before the site is put on the internet. Creating an account with an email that's already taken says so, which tells someone that the email has an account.
 
 ## API
@@ -117,7 +117,7 @@ With an account (email and password, made on **Create account**), results you ta
 | `POST /api/attempts` | Scores a finished exam or practice quiz on the server and saves it to the signed-in account, or to this browser for a guest |
 | `GET /api/attempts/{id}` | A saved attempt with results per domain and every answer reviewed. 404 if it belongs to someone else |
 | `GET /api/attempts?examId=` | Your last 20 attempts (the account's, or this browser's for a guest), for one exam or, without `examId`, for all |
-| `GET /api/auth/me` | Whether you're signed in, your email, and how many results this browser holds as a guest. Also sets the `XSRF-TOKEN` cookie |
+| `GET /api/auth/me` | Whether you're signed in, your email, how many results this browser holds as a guest, and `owner` (which exams in progress this browser may resume). Also sets the `XSRF-TOKEN` cookie, and the guest cookie if there is none |
 | `POST /api/auth/sign-up` | Body `{"email","password","moveGuestResults"}`. Creates the account and signs in (201), 400 for a bad email or password, 409 if the email is taken |
 | `POST /api/auth/sign-in` | Body `{"email","password"}`. 200, or 401 "Email or password is wrong." |
 | `POST /api/auth/sign-out` | Ends the session (204) |

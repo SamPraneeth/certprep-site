@@ -4,11 +4,21 @@ import { TakeExam } from './take-exam';
 import { attempt, setQuestions } from '../../testing/fixtures';
 import { buttonByText, click, setup } from '../../testing/setup';
 
+const GUEST = { signedIn: false, guestResults: 0, owner: 'guest:test' };
+const ME = { signedIn: true, email: 'me@example.test', guestResults: 0, owner: 'user:1' };
+const KEY = 'certprep.run.guest:test.ccao-f.t1';
+
 describe('TakeExam', () => {
   beforeEach(() => localStorage.clear());
 
-  async function start() {
+  function boot(me: typeof GUEST | typeof ME = GUEST) {
     const s = setup(TakeExam);
+    TestBed.inject(Auth).state.set(me);
+    return s;
+  }
+
+  async function start(me: typeof GUEST | typeof ME = GUEST) {
+    const s = boot(me);
     s.fixture.componentRef.setInput('examId', 'ccao-f');
     s.fixture.componentRef.setInput('setId', 't1');
     s.fixture.detectChanges();
@@ -49,7 +59,7 @@ describe('TakeExam', () => {
     req.flush(attempt);
     await fixture.whenStable();
     expect(navigate).toHaveBeenCalledWith(['/results', 7]);
-    expect(localStorage.getItem('certprep.run.ccao-f.t1')).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it('keeps answers in the browser so a refresh picks up where it left off', async () => {
@@ -59,7 +69,7 @@ describe('TakeExam', () => {
     first.fixture.destroy();
     TestBed.resetTestingModule();
 
-    const again = setup(TakeExam);
+    const again = boot();
     again.fixture.componentRef.setInput('examId', 'ccao-f');
     again.fixture.componentRef.setInput('setId', 't1');
     again.fixture.detectChanges();
@@ -96,7 +106,7 @@ describe('TakeExam', () => {
     expect(s.el.textContent).toContain('questions have changed');
     click(buttonByText(s.el, 'Start over'));
     await s.fixture.whenStable();
-    expect(localStorage.getItem('certprep.run.ccao-f.t1')).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
     s.http.expectOne('/api/exams/ccao-f/sets/t1/questions').flush(setQuestions);
     await s.fixture.whenStable();
     expect(s.el.textContent).toContain('Question 1 of 2');
@@ -112,7 +122,7 @@ describe('TakeExam', () => {
     expect(s.el.textContent).toContain('Your answers are still kept');
     expect(s.el.textContent).not.toContain('questions have changed');
     expect([...s.el.querySelectorAll('button')].some(b => b.textContent?.includes('Start over'))).toBe(false);
-    expect(JSON.parse(localStorage.getItem('certprep.run.ccao-f.t1')!).answers).toEqual({ q1: ['q1-b'] });
+    expect(JSON.parse(localStorage.getItem(KEY)!).answers).toEqual({ q1: ['q1-b'] });
   });
 
   it('shows the reason when the exam has retired, and keeps the answers', async () => {
@@ -126,7 +136,7 @@ describe('TakeExam', () => {
     await s.fixture.whenStable();
     expect(s.el.textContent).toContain('retired on 2026-12-01');
     expect([...s.el.querySelectorAll('button')].some(b => b.textContent?.includes('Start over'))).toBe(false);
-    expect(localStorage.getItem('certprep.run.ccao-f.t1')).not.toBeNull();
+    expect(localStorage.getItem(KEY)).not.toBeNull();
   });
 
   it('lets a retired exam be discarded so it no longer reopens', async () => {
@@ -140,12 +150,12 @@ describe('TakeExam', () => {
     await s.fixture.whenStable();
     click(buttonByText(s.el, 'Discard this exam'));
     await s.fixture.whenStable();
-    expect(localStorage.getItem('certprep.run.ccao-f.t1')).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
     expect(s.navigate).toHaveBeenCalledWith(['/exams', 'ccao-f']);
   });
 
   it('says why when the exam has retired before it starts', async () => {
-    const s = setup(TakeExam);
+    const s = boot();
     s.fixture.componentRef.setInput('examId', 'ccao-f');
     s.fixture.componentRef.setInput('setId', 't1');
     s.fixture.detectChanges();
@@ -181,10 +191,10 @@ describe('TakeExam', () => {
     const run = {
       examId: 'ccao-f', setId: 't1', setName: 'Test 1', questions: setQuestions.questions,
       answers: { q1: ['q1-b'] }, flags: {}, pos: 0, totalSeconds: 1440, remainingSeconds: 1200,
-      deadline: Date.now() - 1000,
+      deadline: Date.now() - 1000, owner: 'guest:test',
     };
-    localStorage.setItem('certprep.run.ccao-f.t1', JSON.stringify(run));
-    const s = setup(TakeExam);
+    localStorage.setItem(KEY, JSON.stringify(run));
+    const s = boot();
     s.fixture.componentRef.setInput('examId', 'ccao-f');
     s.fixture.componentRef.setInput('setId', 't1');
     s.fixture.detectChanges();
@@ -209,8 +219,7 @@ describe('TakeExam', () => {
   });
 
   it('says the result is meant for the account while signed in', async () => {
-    const s = await start();
-    TestBed.inject(Auth).state.set({ signedIn: true, email: 'me@example.test', guestResults: 0 });
+    const s = await start(ME);
     await toReview(s);
     click(buttonByText(s.el, 'Submit exam'));
     await s.fixture.whenStable();
@@ -218,8 +227,7 @@ describe('TakeExam', () => {
   });
 
   it('keeps the answers and offers sign-in when the sign-in ended before submit', async () => {
-    const s = await start();
-    TestBed.inject(Auth).state.set({ signedIn: true, email: 'me@example.test', guestResults: 0 });
+    const s = await start(ME);
     await toReview(s);
     click(buttonByText(s.el, 'Submit exam'));
     await s.fixture.whenStable();
@@ -230,9 +238,71 @@ describe('TakeExam', () => {
     expect(s.el.textContent).toContain('You were signed out, so this exam wasn\'t saved');
     const link = s.el.querySelector('a[href^="/sign-in"]') as HTMLAnchorElement;
     expect(decodeURIComponent(link.getAttribute('href')!)).toContain('returnUrl=/exams/ccao-f/sets/t1');
-    expect(localStorage.getItem('certprep.run.ccao-f.t1')).not.toBeNull();
+    const tab = s.fixture.componentInstance as unknown as { onTick(): void };
+    tab.onTick();
+    expect(s.el.textContent).toContain('You were signed out, so this exam wasn\'t saved');
+    expect(localStorage.getItem('certprep.run.user:1.ccao-f.t1')).not.toBeNull();
     click(buttonByText(s.el, 'Submit exam'));
     await s.fixture.whenStable();
     expect(s.http.expectOne('/api/attempts').request.body.forAccount).toBe(false);
+  });
+
+  it('saves an exam in progress under its owner', async () => {
+    const s = await start();
+    click(s.el.querySelector('input[value="q1-b"]'));
+    await s.fixture.whenStable();
+    const saved = JSON.parse(localStorage.getItem(KEY)!);
+    expect(saved.owner).toBe('guest:test');
+    expect(saved.answers).toEqual({ q1: ['q1-b'] });
+  });
+
+  it('never resumes an exam someone else left open in this browser', async () => {
+    const first = await start(ME);
+    click(first.el.querySelector('input[value="q1-c"]'));
+    await first.fixture.whenStable();
+    first.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const other = boot(GUEST);
+    other.fixture.componentRef.setInput('examId', 'ccao-f');
+    other.fixture.componentRef.setInput('setId', 't1');
+    other.fixture.detectChanges();
+    other.http.expectOne('/api/exams/ccao-f/sets/t1/questions').flush(setQuestions);
+    await other.fixture.whenStable();
+    expect((other.el.querySelector('input[value="q1-c"]') as HTMLInputElement).checked).toBe(false);
+    expect(localStorage.getItem('certprep.run.user:1.ccao-f.t1')).not.toBeNull();
+  });
+
+  it('closes the exam and stops saving when another tab signs out', async () => {
+    const s = await start(ME);
+    click(s.el.querySelector('input[value="q1-b"]'));
+    await s.fixture.whenStable();
+    localStorage.clear(); // sign-out in another tab cleared every exam in progress
+    (s.fixture.componentInstance as unknown as { onTick(): void }).onTick();
+    await s.fixture.whenStable();
+    expect(localStorage.length).toBe(0);
+    expect(s.el.textContent).toContain('This exam was closed because someone signed out in this browser');
+    expect(s.el.querySelector('input[value="q1-b"]')).toBeNull();
+  });
+
+  it('closes the exam and stops saving when this tab signs out', async () => {
+    const s = await start(ME);
+    TestBed.inject(Auth).state.set({ signedIn: false, guestResults: 0, owner: 'guest:new' });
+    (s.fixture.componentInstance as unknown as { onTick(): void }).onTick();
+    await s.fixture.whenStable();
+    expect(localStorage.getItem('certprep.run.guest:new.ccao-f.t1')).toBeNull();
+    expect(s.el.textContent).toContain('This exam was closed because someone signed out in this browser');
+  });
+
+  it('asks who is signed in first when it doesn\'t know yet', async () => {
+    const s = setup(TakeExam);
+    s.fixture.componentRef.setInput('examId', 'ccao-f');
+    s.fixture.componentRef.setInput('setId', 't1');
+    s.fixture.detectChanges();
+    s.http.expectNone('/api/exams/ccao-f/sets/t1/questions');
+    s.http.expectOne('/api/auth/me').flush(GUEST);
+    s.http.expectOne('/api/exams/ccao-f/sets/t1/questions').flush(setQuestions);
+    await s.fixture.whenStable();
+    expect(s.el.textContent).toContain('Question 1 of 2');
   });
 });

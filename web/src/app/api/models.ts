@@ -164,4 +164,6 @@ export interface Me {
   guestResults: number;
   /** After sign-up: how many guest results moved into the new account. */
   moved?: number;
+  /** Whose exams in progress this browser may resume: "user:<id>" or "guest:<start of the guest key>". */
+  owner?: string;
 }
