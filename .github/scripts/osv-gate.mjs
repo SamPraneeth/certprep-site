@@ -3,7 +3,8 @@
 // A finding counts as high or critical when either its CVSS score (OSV-Scanner's
 // max_severity for the group) is 7.0 or more, or its advisory label
 // (database_specific.severity) says HIGH or CRITICAL. The higher of the two wins.
-// Findings with neither are listed as UNKNOWN and do not fail the build.
+// Findings with neither are listed as UNKNOWN and do not fail the build, except
+// malicious-package advisories (ids starting MAL-), which always fail it.
 //
 // Usage: node osv-gate.mjs <osv-scanner-output.json>
 // Exit codes: 0 = nothing high or critical, 1 = high or critical found, 2 = bad input.
@@ -41,11 +42,20 @@ function fixedVersions(vuln, packageName) {
 }
 
 export function allFindings(osv) {
+  if (!Array.isArray(osv?.results)) {
+    throw new Error('OSV-Scanner output has no results list');
+  }
   const findings = [];
-  for (const result of osv.results ?? []) {
+  for (const result of osv.results) {
     for (const pkg of result.packages ?? []) {
       const vulns = new Map((pkg.vulnerabilities ?? []).map((v) => [v.id, v]));
-      for (const group of pkg.groups ?? []) {
+      const groups = [...(pkg.groups ?? [])];
+      // A vulnerability that is in no group becomes a group of its own.
+      const grouped = new Set(groups.flatMap((g) => g.ids));
+      for (const v of vulns.values()) {
+        if (!grouped.has(v.id)) groups.push({ ids: [v.id], aliases: v.aliases ?? [], max_severity: '' });
+      }
+      for (const group of groups) {
         const parsed = Number.parseFloat(group.max_severity);
         const score = Number.isFinite(parsed) ? parsed : null;
         const members = group.ids.map((id) => vulns.get(id)).filter(Boolean);
@@ -54,6 +64,7 @@ export function allFindings(osv) {
           const labelled = levelFromLabel(v.database_specific?.severity);
           if (RANK[labelled] > RANK[level]) level = labelled;
         }
+        if (group.ids.some((id) => id.startsWith('MAL-'))) level = 'CRITICAL';
         const aliases = [...(group.aliases ?? []), ...members.flatMap((v) => v.aliases ?? [])];
         findings.push({
           id: group.ids[0],
@@ -101,8 +112,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`Could not read OSV-Scanner output from ${file}: ${err.message}`);
     process.exit(2);
   }
-  console.log(formatReport(osv));
-  const blocking = blockingFindings(osv);
+  let report;
+  let blocking;
+  try {
+    report = formatReport(osv);
+    blocking = blockingFindings(osv);
+  } catch (err) {
+    console.error(`Could not read OSV-Scanner output from ${file}: ${err.message}`);
+    process.exit(2);
+  }
+  console.log(report);
   if (blocking.length) {
     console.error(`\n${blocking.length} high or critical finding(s). Bump the packages above to a fixed version.`);
     process.exit(1);

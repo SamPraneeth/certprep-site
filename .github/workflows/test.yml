@@ -46,7 +46,7 @@ jobs:
       - name: Scan Java dependencies (OSV-Scanner)
         run: |
           set +e
-          "$(go env GOPATH)/bin/osv-scanner" scan source -L target/bom.json --format json --output osv-results.json
+          "$(go env GOPATH)/bin/osv-scanner" scan source -L target/bom.json --format json --output-file osv-results.json
           code=$?
           set -e
           # 0 = no findings, 1 = findings (judged by severity below); anything else is a scanner error.

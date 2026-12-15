@@ -65,3 +65,24 @@ test('the report counts findings by level and lists each blocking one', () => {
   assert.match(report, /CRITICAL.*org\.apache\.logging\.log4j:log4j-core 2\.14\.1.*CVE-2021-44228/);
   assert.match(report, /HIGH.*org\.yaml:snakeyaml 1\.33.*CVE-2022-1471.*fixed in 2\.0/);
 });
+
+test('a malicious-package advisory (MAL-) blocks even with no score or label', () => {
+  const mal = structuredClone(sample);
+  const yaml = mal.results[0].packages.find((p) => p.package.name === 'org.yaml:snakeyaml');
+  yaml.vulnerabilities.push({ id: 'MAL-2026-1', aliases: [], summary: 'Malicious code', affected: [] });
+  yaml.groups.push({ ids: ['MAL-2026-1'], aliases: ['MAL-2026-1'], max_severity: '' });
+  assert.ok(blockingFindings(mal).some((f) => f.id === 'MAL-2026-1'));
+});
+
+test('a vulnerability that is in no group is still counted', () => {
+  const ungrouped = structuredClone(sample);
+  const yaml = ungrouped.results[0].packages.find((p) => p.package.name === 'org.yaml:snakeyaml');
+  yaml.groups = [];
+  const f = allFindings(ungrouped).find((x) => x.id === 'GHSA-mjmj-j48q-9wg2');
+  assert.equal(f?.level, 'HIGH');
+});
+
+test('output without a results list is refused rather than read as clean', () => {
+  assert.throws(() => allFindings({}), /results/);
+  assert.throws(() => allFindings({ results: null }), /results/);
+});
