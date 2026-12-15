@@ -84,3 +84,21 @@ describe('exam run', () => {
     expect(loadRun(storage, 'ccao-f', 't1')).toBeNull();
   });
 });
+
+describe('clearAllRuns', () => {
+  it('removes every saved exam in progress and nothing else', async () => {
+    const { clearAllRuns } = await import('./exam-run');
+    const store = new Map<string, string>([
+      ['certprep.run.ccao-f.t1', '{}'], ['certprep.run.clf-c02.sample', '{}'], ['other', 'keep'],
+    ]);
+    const storage = {
+      get length() { return store.size; },
+      key: (i: number) => [...store.keys()][i] ?? null,
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    };
+    clearAllRuns(storage);
+    expect([...store.keys()]).toEqual(['other']);
+  });
+});

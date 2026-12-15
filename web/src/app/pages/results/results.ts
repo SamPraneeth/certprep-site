@@ -2,6 +2,7 @@ import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { Attempt } from '../../api/models';
+import { Auth } from '../../core/auth';
 import { duration } from '../../core/format';
 import { DayPipe } from '../../shared/day.pipe';
 import { QuestionLabel } from '../../shared/question-label';
@@ -12,7 +13,11 @@ import { SourceLine } from '../../shared/source-line';
   imports: [RouterLink, DayPipe, QuestionLabel, SourceLine],
   template: `
     @if (error()) {
-      <div class="wrap pad"><h1>Result not found</h1><p>{{ error() }}</p><p><a routerLink="/">Back to all exams</a></p></div>
+      <div class="wrap pad"><h1>Result not found</h1><p>{{ error() }}</p>
+        @if (missing() && !auth.state()?.signedIn) {
+          <p>If you took it while signed in, <a routerLink="/sign-in" [queryParams]="{ returnUrl: '/results/' + attemptId() }">sign in</a> to see it.</p>
+        }
+        <p><a routerLink="/results">Your results</a> · <a routerLink="/">Back to all exams</a></p></div>
     }
     @if (attempt(); as a) {
       <div class="band">
@@ -80,13 +85,20 @@ export class Results implements OnInit {
   readonly attemptId = input.required<string>();
   private readonly api = inject(Api);
   protected readonly attempt = signal<Attempt | null>(null);
+  protected readonly auth = inject(Auth);
   protected readonly error = signal('');
+  protected readonly missing = signal(false);
   protected readonly time = duration;
 
   ngOnInit() {
     this.api.attempt(this.attemptId()).subscribe({
       next: a => this.attempt.set(a),
-      error: err => this.error.set(err.status === 404 || err.status === 400 ? 'There is no saved attempt with that number.' : 'Couldn\'t reach the API.'),
+      error: err => {
+        this.missing.set(err.status === 404);
+        this.error.set(err.status === 404
+          ? 'There is no result with that number that you can open. It may not exist, or it was saved by someone else.'
+          : err.status === 400 ? 'There is no saved attempt with that number.' : 'Couldn\'t reach the API.');
+      },
     });
   }
 }

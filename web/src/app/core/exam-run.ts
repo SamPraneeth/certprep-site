@@ -78,3 +78,13 @@ export function loadRun(storage: SimpleStorage, examId: string, setId: string, n
 export function clearRun(storage: SimpleStorage, examId: string, setId: string): void {
   storage.removeItem(runKey(examId, setId));
 }
+
+/** Forgets every exam in progress in this browser (on sign-out, so the next person can't pick one up). */
+export function clearAllRuns(storage: Pick<Storage, 'length' | 'key' | 'removeItem'>): void {
+  const keys: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i);
+    if (k?.startsWith('certprep.run.')) keys.push(k);
+  }
+  keys.forEach(k => storage.removeItem(k));
+}

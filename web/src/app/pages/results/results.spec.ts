@@ -40,4 +40,15 @@ describe('Results', () => {
     await s.fixture.whenStable();
     expect(s.el.textContent).toContain('There is no saved attempt with that number.');
   });
+
+  it('says a missing result may belong to another account, with a way to sign in', async () => {
+    const s = setup(Results);
+    s.fixture.componentRef.setInput('attemptId', '9');
+    s.fixture.detectChanges();
+    s.http.expectOne('/api/attempts/9').flush({ message: 'No attempt 9' }, { status: 404, statusText: 'Not Found' });
+    await s.fixture.whenStable();
+    s.fixture.detectChanges();
+    expect(s.el.textContent).toContain('saved by someone else');
+    expect(s.el.querySelector('a[href^="/sign-in"]')).not.toBeNull();
+  });
 });

@@ -40,6 +40,11 @@ export class Api {
     return this.http.get<Attempt>(`${this.base}/attempts/${encodeURIComponent(String(id))}`);
   }
 
+  /** The caller's own results across every exam (account, or this guest browser). */
+  myAttempts(): Observable<Attempt[]> {
+    return this.http.get<Attempt[]>(`${this.base}/attempts`);
+  }
+
   attempts(examId: string): Observable<Attempt[]> {
     return this.http.get<Attempt[]>(`${this.base}/attempts`, { params: new HttpParams().set('examId', examId) });
   }

@@ -154,3 +154,12 @@ export interface DayItem {
 
 export interface DaySection { section: string; items: DayItem[]; }
 export interface ExamDay { checklist: DaySection[]; endRules: DayItem[]; ifItHappens: DayItem[]; }
+
+/** Who is using the site: a signed-in account, or a guest (with how many results this browser saved). */
+export interface Me {
+  signedIn: boolean;
+  email?: string;
+  guestResults: number;
+  /** After sign-up: how many guest results moved into the new account. */
+  moved?: number;
+}
