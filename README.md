@@ -74,6 +74,8 @@ These steps assume this project's files are in your `cert_prep_site` folder in y
     ```
     With the API still running, `cd ~/cert_prep_site/web && npm run test:live` checks the web app against your real database.
 
+    After the tests, GitHub also scans dependencies and fails on any high or critical known vulnerability: `npm audit --audit-level=high` for the web app, and OSV-Scanner over the Maven dependency list (`./mvnw cyclonedx:makeBom` writes `api/target/bom.json`) for the API. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for npm, Maven and GitHub Actions.
+
 To stop: press Control-C in both Terminal windows. The API only answers on this computer (localhost), since there is no sign-in yet.
 
 If you use Homebrew instead: `brew install openjdk@21 node@24 mysql@8.4`, then `brew services start mysql@8.4`. These three are installed off the PATH, so follow the "add to your PATH" lines that `brew info openjdk@21`, `brew info node@24` and `brew info mysql@8.4` print. Homebrew's MySQL has no root password at first, so step 4 is `mysql -u root`.
