@@ -43,7 +43,7 @@ import { SourceLine } from '../../shared/source-line';
             <tbody>
               @for (d of a.domains; track d.domainId) {
                 <tr>
-                  <td>{{ d.domainId }}. {{ d.name }}</td>
+                  <th scope="row">{{ d.domainId }}. {{ d.name }}</th>
                   <td class="num">{{ d.correct }} of {{ d.total }}</td>
                   <td class="num"><span class="meter" aria-hidden="true"><i [style.width.%]="d.percent"></i></span>{{ d.percent }}%</td>
                   <td class="act"><a class="btn sm" [routerLink]="['/exams', a.examId, 'practice', d.domainId]">Practice<span class="sr"> {{ d.domainId }}. {{ d.name }}</span></a></td>

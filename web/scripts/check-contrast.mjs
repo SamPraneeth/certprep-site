@@ -32,6 +32,8 @@ const PAIRS = [
   ['bad', 'card', 4.5], ['bad', 'badbg', 4.5], ['warn', 'warnbg', 4.5], ['warn', 'card', 4.5],
   ['info', 'infobg', 4.5], ['ok', 'okbg', 4.5],
   ['ring', 'bg', 3], ['ring', 'card', 3], ['ring', 'soft', 3], ['foot-ink', 'foot', 4.5],
+  // The footer sets --ring to --foot-ink, so its focus ring is checked by the pair above. Field borders: WCAG 1.4.11.
+  ['field', 'card', 3], ['field', 'bg', 3],
 ];
 
 const light = tokens(':root{');

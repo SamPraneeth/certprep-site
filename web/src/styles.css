@@ -4,7 +4,7 @@
 
 :root{
   --bg:#f7f6f2;--card:#ffffff;--subtle:#f0eee8;--ink:#1c1b19;--mut:#5e5b54;--faint:#8c887f;
-  --line:#e4e0d7;--line-strong:#cfcac0;--act:#0f6b5c;--act-hover:#0b5a4d;--on:#ffffff;--soft:#e2efea;
+  --line:#e4e0d7;--line-strong:#cfcac0;--field:#8c887f;--act:#0f6b5c;--act-hover:#0b5a4d;--on:#ffffff;--soft:#e2efea;
   --ok:#286f45;--okbg:#e4f2e8;--bad:#b3412f;--badbg:#f8e6e2;--warn:#8a5608;--warnbg:#fbf0dc;--info:#123d73;--infobg:#e8f0fb;
   --ring:#0f6b5c;--foot:#1c1b19;--foot-ink:#d9d5cc;
   --band:#0b4f45;--lime:#e6f5c8;
@@ -15,7 +15,7 @@
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#141412;--card:#1c1c19;--subtle:#262521;--ink:#f0eee8;--mut:#b5b0a5;--faint:#8c887f;
-  --line:#33312c;--line-strong:#4a4740;--act:#6cc4ad;--act-hover:#86d3bf;--on:#0b2620;--soft:#163731;
+  --line:#33312c;--line-strong:#4a4740;--field:#7d786d;--act:#6cc4ad;--act-hover:#86d3bf;--on:#0b2620;--soft:#163731;
   --ok:#7fd29d;--okbg:#183323;--bad:#ff9d8a;--badbg:#3a1d17;--warn:#f2c46e;--warnbg:#33270c;--info:#bcd6ff;--infobg:#13243d;
   --ring:#6cc4ad;--foot:#0d0d0c;--foot-ink:#c9c4b9;
 }}
@@ -72,21 +72,21 @@ button:active:not(:disabled),.btn:active{transform:scale(.97)}
 .hero{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding-block:clamp(40px,7vw,88px) clamp(36px,5vw,64px)}
 .hero h1{max-width:18ch}.hero .lead{color:var(--mut)}.hero .tag{margin-bottom:16px}
 .search{display:flex;gap:8px;flex-wrap:wrap;max-width:640px;margin:22px 0}
-.search input{flex:1 1 260px;font:inherit;padding:12px 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);min-height:48px}
+.search input{flex:1 1 260px;font:inherit;padding:12px 14px;border-radius:8px;border:1px solid var(--field);background:var(--card);color:var(--ink);min-height:48px}
 .stats{display:flex;gap:12px 36px;flex-wrap:wrap;list-style:none;padding:0;margin:8px 0 0;color:var(--mut)}.stats b{display:block;font:700 24px var(--display);color:var(--ink)}
-.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding-left:1.2em}
+.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;padding-left:1.2em}
 .loop li{padding:4px 8px}
 
 /* cards and grids */
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
 .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column;gap:8px;transition:border-color 150ms ease}
 .card p{margin:0}.card .btn{align-self:flex-start;margin-top:8px}
 .card h2,.card h3{margin:0}
 .card h2 a,.card h3 a{color:var(--ink);text-decoration:none}
 @media (hover:hover){.card h2 a:hover,.card h3 a:hover{text-decoration:underline}}
 /* On the exam list, each card's heading is its only link, so the whole card is clickable. */
-.cards-link .card h2 a::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.cards-link .card h2 a::after{content:"";position:absolute;inset:0;border-radius:var(--radius)}
 .cards-link .card:has(h2 a:focus-visible){outline:2px solid var(--ring);outline-offset:3px}
 .cards-link .card h2 a:focus-visible{outline:none}
 a.card{color:inherit;text-decoration:none}
@@ -101,7 +101,7 @@ a.card{color:inherit;text-decoration:none}
 .tabs a[aria-current=page],.tabs a.on{color:var(--act);border-bottom-color:var(--act)}
 @media (hover:hover){.tabs a:hover{color:var(--ink)}}
 /* exam facts: one bordered strip of cells, like the Figma hub */
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0;margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:0;margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .facts>div{padding:16px 20px;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
 .facts dt{font-size:12px;font-weight:600;line-height:16px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em}.facts dd{margin:6px 0 0;font-weight:500}
 .facts dd .small{font-weight:400}
@@ -117,6 +117,7 @@ a.card{color:inherit;text-decoration:none}
 .ticks{list-style:none;padding:4px 20px;margin:8px 0 24px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
 .ticks li{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}.ticks li:last-child{border-bottom:0}
 .ticks li .small{margin:6px 0 0}
+.card .ticks{background:none;border:0;border-radius:0;padding:0}
 .ticks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.ticks input{width:20px;height:20px;margin-top:2px;accent-color:var(--act);flex:none}
 .card.study,.card.ex{margin-top:16px}
 .ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ba>div{border-radius:10px;padding:12px}.before{background:var(--badbg)}.after{background:var(--okbg)}
@@ -126,7 +127,7 @@ a.card{color:inherit;text-decoration:none}
 .rules li::before{content:counter(rule);position:absolute;left:20px;top:18px;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--subtle);color:var(--mut);font:700 14px/1 var(--display)}
 .rules h2,.rules h3{margin:2px 0 6px}.rules p{margin:0 0 6px}.rules .small{margin:0}
 .form{display:grid;gap:16px;max-width:560px}.form label{display:grid;gap:6px;font-weight:600}
-.form input,.form select,.form textarea{font:inherit;font-weight:400;padding:10px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+.form input,.form select,.form textarea{font:inherit;font-weight:400;padding:10px 12px;border:1px solid var(--field);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
 .form .check{display:flex;gap:10px;font-weight:400;align-items:flex-start}.form .check input{min-height:0;width:20px;height:20px;margin-top:2px;flex:none}
 .err{color:var(--bad);font-weight:600;margin:0}.err:empty{display:none}
 
@@ -140,13 +141,13 @@ a.card{color:inherit;text-decoration:none}
 .prog{height:4px;background:var(--subtle)}.prog i{display:block;height:4px;background:var(--act);width:0;transition:width 200ms var(--ease-out)}
 /* The question (mock exam and domain quiz) sits on a white card, like the Figma exam screen. */
 .wrap.run{max-width:1000px;margin:32px auto 56px;padding:32px clamp(18px,4vw,40px) 36px;background:var(--card);border:1px solid var(--line);border-radius:16px}
-@media(max-width:1040px){.wrap.run{margin:16px 12px 40px}}
+@media(max-width:1024px){.wrap.run{margin:16px 12px 40px}}
 .run>h1,.run h1.h2{margin-top:0}
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:10px 12px;flex-wrap:wrap;color:var(--mut);font-weight:500;margin:0 0 4px}
 .qhead>span:first-child{font-size:12px;font-weight:600;line-height:16px;text-transform:uppercase;letter-spacing:.07em}
 .qhead>span:last-child{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:0 32px;align-items:start}
-.role{background:var(--subtle);border-radius:12px;padding:18px 20px;margin-top:18px;position:sticky;top:84px}.role h3{margin:0 0 6px}.role p{margin:0}
+.role{background:var(--subtle);border-radius:12px;padding:18px 20px;margin-top:18px;position:sticky;top:84px}.role h3{margin:0 0 6px}.role p{margin:0}.role .eyebrow{margin-bottom:6px}
 @media(max-width:780px){.split{grid-template-columns:minmax(0,1fr)}.role{position:static}}
 .stem{font:700 clamp(19px,2.3vw,24px)/1.35 var(--display);letter-spacing:-.012em;padding-top:16px;margin-bottom:14px;max-width:62ch}
 fieldset{border:0;padding:0;margin:0;min-inline-size:0}.sel{font-size:14px;font-weight:600;color:var(--mut);margin:0 0 12px;padding:0}
@@ -178,7 +179,6 @@ fieldset{border:0;padding:0;margin:0;min-inline-size:0}.sel{font-size:14px;font-
 /* results */
 .band{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding-block:36px 40px}
 .band h1{margin-bottom:.25em}
-.band .btn.main{background:var(--act);color:var(--on)}
 .band .small{color:var(--mut)}
 .score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:center}
 .score p{margin:0 0 4px}
@@ -190,12 +190,12 @@ fieldset{border:0;padding:0;margin:0;min-inline-size:0}.sel{font-size:14px;font-
 .card.focus{margin-top:20px;background:var(--warnbg);border-color:var(--warnbg)}
 /* By domain: a real table, so each heading sits above its own column */
 table.domains{width:100%;border-collapse:collapse;font-size:15px}
-.domains th{text-align:left;font-size:12px;font-weight:600;line-height:16px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;padding:14px 20px 10px;background:var(--subtle)}
-.domains td{padding:12px 20px;border-top:1px solid var(--line);vertical-align:middle}
+.domains thead th{text-align:left;font-size:12px;font-weight:600;line-height:16px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;padding:14px 20px 10px;background:var(--subtle)}
+.domains td,.domains tbody th{text-align:left;font-weight:400;padding:12px 20px;border-top:1px solid var(--line);vertical-align:middle}
 .domains .num{white-space:nowrap;font-variant-numeric:tabular-nums}
 .domains .meter{margin-right:12px}
 .domains .act{text-align:right;width:1%;white-space:nowrap}
-@media(max-width:640px){.domains th,.domains td{padding-inline:12px}.domains .meter{display:none}.domains th:nth-child(2),.domains td:nth-child(2){display:none}}
+@media(max-width:640px){.domains th,.domains td{padding-inline:12px}.domains tbody th{font-weight:500}.domains .meter{display:none}.domains th:nth-child(2),.domains td:nth-child(2){display:none}}
 .rv{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;margin-top:12px}
 .rv .stem{font-size:17px;font-weight:600;padding-top:8px;margin-bottom:10px}
 .rv>.small{margin:8px 0 0}
@@ -225,10 +225,12 @@ header.site .brand{color:var(--ink)}
 header.site .brand::before{content:"C";content:"C"/"";display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--act);color:var(--on);font:800 17px/1 var(--display)}
 header.site nav a{color:var(--mut);font-size:15px;padding:8px 2px;text-decoration:none;border-bottom:2px solid transparent}
 header.site nav a.on{color:var(--act);border-bottom-color:var(--act);text-decoration:none}
-@media (hover:hover){header.site nav a:hover{color:var(--ink);text-decoration:none}}
+header.site nav a:hover{text-decoration:none}
+@media (hover:hover){header.site nav a:hover{color:var(--ink)}}
 header.site .who a{color:var(--act)}header.site .who .small{color:var(--mut)}
 header.site .who .btn,header.site .who button{border-color:var(--line-strong);color:var(--ink)}
 header.site .who .btn.main{background:var(--act);border-color:var(--act);color:var(--on)}
-footer.site{background:var(--foot);color:var(--foot-ink);border-top:0;padding-block:32px 36px;margin-top:24px}
+@media (hover:hover){header.site .who .btn:hover,header.site .who button:hover:not(:disabled){border-color:var(--ink)}header.site .who .btn.main:hover{background:var(--act-hover);border-color:var(--act-hover)}}
+footer.site{--ring:var(--foot-ink);background:var(--foot);color:var(--foot-ink);border-top:1px solid var(--line);padding-block:32px 36px;margin-top:24px}
 footer.site p{max-width:72ch}
 footer.site a{color:inherit}

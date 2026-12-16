@@ -30,6 +30,7 @@ describe('Results', () => {
     expect(cells[0]).toBe('1. Task definition and prompting');
     expect(cells[1]).toBe('1 of 2');
     expect(cells[2]).toBe('50%');
+    expect(table.querySelector('tbody tr th')?.getAttribute('scope')).toBe('row');
   });
 
   it('uses American spelling and names the domain on each practice button', async () => {
