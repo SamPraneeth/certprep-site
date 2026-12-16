@@ -124,3 +124,39 @@ hand.
 ## Left to the builder
 
 Class names, the exact wording on the pages, test layout.
+
+## Change 2026-12-16: sign-in required first (replaces guest mode)
+
+The site owner chose "Require sign-in first": a visitor who isn't signed in is sent to the sign-in page
+for every exam, practice, question, result and study screen, and the API answers 401 to them. This
+replaces the guest design above; where the sections above talk about guests, this section wins.
+
+- **Open without sign-in:** the home page (list of exams, with Sign in and Create account buttons), the
+  sign-in and sign-up pages, and in the API `GET /api/health`, `/api/auth/*` and `GET /api/exams` (the
+  list the home page shows). Every other API path answers 401 `{"code":"sign-in-needed"}` when signed
+  out, including exam details, sets, questions, practice, `check`, attempts and exam-day. Deny by default
+  means a new endpoint is closed until someone opens it on purpose.
+- **Web:** one route guard on every other page asks `/api/auth/me` and sends a signed-out visitor to
+  `/sign-in?returnUrl=<the page>`. If the API can't be reached at all, the page opens and shows its own
+  "couldn't reach the API" message (nothing can leak from an API that doesn't answer).
+- **Guests removed:** no guest cookie, no guest key on new attempts, no guest move at sign-up, no guest
+  wording. `/me` answers `{signedIn, email, owner}`; `owner` is `user:<id>` while signed in and is still
+  what mock exams in progress are saved under, so two accounts on one browser keep theirs apart.
+- **Old attempts:** attempts saved before V6 (no owner) still open by address for anyone signed in,
+  are listed for no one, and the README's SQL line still gives them to an account. Attempts that a
+  development build of this branch saved for a guest (guest key set) stay in the table but no one can
+  open them, since no one can prove they are that guest any more. The site was never released with
+  guests, so none should exist outside test databases.
+- **V6 unchanged:** the `guest_key` column and its index stay, unused, so V6 is the same file that
+  was reviewed. A later migration can drop them.
+- **Signed out mid-exam:** any 401 from the API means the sign-in ended. The exam page keeps the
+  answers and offers "Sign in again", as before; the "save in this browser instead" choice goes.
+
+### 5.2 with sign-in required
+
+Still open. `check` now needs a sign-in, so looking up answers is no longer anonymous, but anyone signed
+in can still call it for a mock exam's questions while the mock is running: the server still doesn't
+know a mock is running. Accounts are free and need no email check, so this raises the bar only a little.
+Closing it still needs the server-side exam session (record the start, refuse `check` for that exam's
+questions until the attempt is submitted, enforce the time limit), which sign-in now makes possible,
+because there is an account to tie the session to.
