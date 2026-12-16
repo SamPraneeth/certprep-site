@@ -4,20 +4,20 @@ import { TakeExam } from './take-exam';
 import { attempt, setQuestions } from '../../testing/fixtures';
 import { buttonByText, click, setup } from '../../testing/setup';
 
-const GUEST = { signedIn: false, guestResults: 0, owner: 'guest:test' };
-const ME = { signedIn: true, email: 'me@example.test', guestResults: 0, owner: 'user:1' };
-const KEY = 'certprep.run.guest:test.ccao-f.t1';
+const ME = { signedIn: true, email: 'me@example.test', owner: 'user:1' };
+const OTHER = { signedIn: true, email: 'other@example.test', owner: 'user:2' };
+const KEY = 'certprep.run.user:1.ccao-f.t1';
 
 describe('TakeExam', () => {
   beforeEach(() => localStorage.clear());
 
-  function boot(me: typeof GUEST | typeof ME = GUEST) {
+  function boot(me: typeof ME = ME) {
     const s = setup(TakeExam);
     TestBed.inject(Auth).state.set(me);
     return s;
   }
 
-  async function start(me: typeof GUEST | typeof ME = GUEST) {
+  async function start(me: typeof ME = ME) {
     const s = boot(me);
     s.fixture.componentRef.setInput('examId', 'ccao-f');
     s.fixture.componentRef.setInput('setId', 't1');
@@ -191,7 +191,7 @@ describe('TakeExam', () => {
     const run = {
       examId: 'ccao-f', setId: 't1', setName: 'Test 1', questions: setQuestions.questions,
       answers: { q1: ['q1-b'] }, flags: {}, pos: 0, totalSeconds: 1440, remainingSeconds: 1200,
-      deadline: Date.now() - 1000, owner: 'guest:test',
+      deadline: Date.now() - 1000, owner: 'user:1',
     };
     localStorage.setItem(KEY, JSON.stringify(run));
     const s = boot();
@@ -218,22 +218,14 @@ describe('TakeExam', () => {
     expect(s.http.expectOne('/api/attempts').request.body.timeUp).toBe(true);
   });
 
-  it('says the result is meant for the account while signed in', async () => {
-    const s = await start(ME);
-    await toReview(s);
-    click(buttonByText(s.el, 'Submit exam'));
-    await s.fixture.whenStable();
-    expect(s.http.expectOne('/api/attempts').request.body.forAccount).toBe(true);
-  });
-
   it('keeps the answers and offers sign-in when the sign-in ended before submit', async () => {
     const s = await start(ME);
     await toReview(s);
     click(buttonByText(s.el, 'Submit exam'));
     await s.fixture.whenStable();
     s.http.expectOne('/api/attempts').flush(
-      { message: 'You were signed out.', code: 'signed-out' }, { status: 401, statusText: 'Unauthorized' });
-    s.http.expectOne('/api/auth/me').flush({ signedIn: false, guestResults: 0 });
+      { message: 'Sign in first.', code: 'sign-in-needed' }, { status: 401, statusText: 'Unauthorized' });
+    s.http.expectOne('/api/auth/me').flush({ signedIn: false });
     await s.fixture.whenStable();
     expect(s.el.textContent).toContain('You were signed out, so this exam wasn\'t saved');
     const link = s.el.querySelector('a[href^="/sign-in"]') as HTMLAnchorElement;
@@ -241,10 +233,25 @@ describe('TakeExam', () => {
     const tab = s.fixture.componentInstance as unknown as { onTick(): void };
     tab.onTick();
     expect(s.el.textContent).toContain('You were signed out, so this exam wasn\'t saved');
+    expect(s.el.textContent).not.toContain('save it in this browser only');
     expect(localStorage.getItem('certprep.run.user:1.ccao-f.t1')).not.toBeNull();
     click(buttonByText(s.el, 'Submit exam'));
     await s.fixture.whenStable();
-    expect(s.http.expectOne('/api/attempts').request.body.forAccount).toBe(false);
+    expect(s.http.expectOne('/api/attempts').request.body.forAccount).toBeUndefined();
+  });
+
+  it('offers sign-in again when the sign-in ended before the questions loaded', async () => {
+    const s = boot();
+    s.fixture.componentRef.setInput('examId', 'ccao-f');
+    s.fixture.componentRef.setInput('setId', 't1');
+    s.fixture.detectChanges();
+    s.http.expectOne('/api/exams/ccao-f/sets/t1/questions').flush(
+      { message: 'Sign in first.', code: 'sign-in-needed' }, { status: 401, statusText: 'Unauthorized' });
+    s.http.expectOne('/api/auth/me').flush({ signedIn: false });
+    await s.fixture.whenStable();
+    expect(s.el.textContent).toContain('You were signed out');
+    const link = s.el.querySelector('a[href^="/sign-in"]') as HTMLAnchorElement;
+    expect(decodeURIComponent(link.getAttribute('href')!)).toContain('returnUrl=/exams/ccao-f/sets/t1');
   });
 
   it('saves an exam in progress under its owner', async () => {
@@ -252,7 +259,7 @@ describe('TakeExam', () => {
     click(s.el.querySelector('input[value="q1-b"]'));
     await s.fixture.whenStable();
     const saved = JSON.parse(localStorage.getItem(KEY)!);
-    expect(saved.owner).toBe('guest:test');
+    expect(saved.owner).toBe('user:1');
     expect(saved.answers).toEqual({ q1: ['q1-b'] });
   });
 
@@ -263,7 +270,7 @@ describe('TakeExam', () => {
     first.fixture.destroy();
     TestBed.resetTestingModule();
 
-    const other = boot(GUEST);
+    const other = boot(OTHER);
     other.fixture.componentRef.setInput('examId', 'ccao-f');
     other.fixture.componentRef.setInput('setId', 't1');
     other.fixture.detectChanges();
@@ -287,10 +294,10 @@ describe('TakeExam', () => {
 
   it('closes the exam and stops saving when this tab signs out', async () => {
     const s = await start(ME);
-    TestBed.inject(Auth).state.set({ signedIn: false, guestResults: 0, owner: 'guest:new' });
+    TestBed.inject(Auth).state.set({ signedIn: false });
     (s.fixture.componentInstance as unknown as { onTick(): void }).onTick();
     await s.fixture.whenStable();
-    expect(localStorage.getItem('certprep.run.guest:new.ccao-f.t1')).toBeNull();
+    expect(Object.keys(localStorage).filter(k => k !== KEY)).toEqual([]); // nothing saved under a new owner
     expect(s.el.textContent).toContain('This exam was closed because someone signed out in this browser');
   });
 
@@ -300,7 +307,7 @@ describe('TakeExam', () => {
     s.fixture.componentRef.setInput('setId', 't1');
     s.fixture.detectChanges();
     s.http.expectNone('/api/exams/ccao-f/sets/t1/questions');
-    s.http.expectOne('/api/auth/me').flush(GUEST);
+    s.http.expectOne('/api/auth/me').flush(ME);
     s.http.expectOne('/api/exams/ccao-f/sets/t1/questions').flush(setQuestions);
     await s.fixture.whenStable();
     expect(s.el.textContent).toContain('Question 1 of 2');

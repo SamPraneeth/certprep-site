@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { Exam } from '../../api/models';
+import { Auth } from '../../core/auth';
 
 @Component({
   selector: 'app-exam-list',
@@ -12,6 +13,10 @@ import { Exam } from '../../api/models';
         <h1>Free practice for open certification exams</h1>
         <p class="lead">Timed mock exams, one-domain practice and exam-day checklists. Every practice question is
           AI-generated and says whether an official page backs its answer.</p>
+        @if (auth.state() && !auth.state()?.signedIn) {
+          <p>Sign in with a free account to take mock exams, practice and see your results.</p>
+          <p class="actions"><a class="btn" routerLink="/sign-in">Sign in</a> <a class="btn" routerLink="/sign-up">Create account</a></p>
+        }
       </div>
     </section>
     <div class="wrap pad">
@@ -37,6 +42,7 @@ import { Exam } from '../../api/models';
 })
 export class ExamList implements OnInit {
   private readonly api = inject(Api);
+  protected readonly auth = inject(Auth);
   protected readonly exams = signal<Exam[]>([]);
   protected readonly error = signal(false);
 

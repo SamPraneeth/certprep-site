@@ -18,25 +18,25 @@ export class Auth {
     return this.http.get<Me>('/api/auth/me').pipe(tap(me => this.state.set(me)));
   }
 
-  /** Who is here, asking the API only if that isn't known yet. If the API can't be reached, a guest. */
+  /** Who is here, asking the API unless a sign-in is already known. If the API can't be reached, signed out. */
   ready(): Observable<Me> {
     const known = this.state();
     if (known?.owner) return of(known);
-    return this.load().pipe(catchError(() => of({ signedIn: false, guestResults: 0 } as Me)));
+    return this.load().pipe(catchError(() => of({ signedIn: false } as Me)));
   }
 
   signIn(email: string, password: string): Observable<Me> {
     return this.http.post<Me>('/api/auth/sign-in', { email, password }).pipe(tap(me => this.state.set(me)));
   }
 
-  signUp(email: string, password: string, moveGuestResults: boolean): Observable<Me> {
-    return this.http.post<Me>('/api/auth/sign-up', { email, password, moveGuestResults })
+  signUp(email: string, password: string): Observable<Me> {
+    return this.http.post<Me>('/api/auth/sign-up', { email, password })
       .pipe(tap(me => this.state.set(me)));
   }
 
-  /** The API said the session has ended: show this browser as a guest now, then ask the API to be sure. */
+  /** The API said the session has ended: show this browser as signed out now, then ask the API to be sure. */
   noticeSignedOut(): void {
-    this.state.set({ signedIn: false, guestResults: 0 });
+    this.state.set({ signedIn: false });
     this.load().subscribe({ error: () => {} });
   }
 
@@ -48,9 +48,9 @@ export class Auth {
   }
 }
 
-/** The owner an exam in progress is saved under ("guest" when the API couldn't say). */
+/** The owner an exam in progress is saved under ("none" when signed out or the API couldn't say). */
 export function ownerOf(me: Me | null | undefined): string {
-  return me?.owner ?? 'guest';
+  return me?.owner ?? 'none';
 }
 
 /** A return address inside this site only (never another site, even with //). */

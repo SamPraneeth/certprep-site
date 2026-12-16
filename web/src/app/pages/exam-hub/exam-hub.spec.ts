@@ -5,9 +5,9 @@ import { TestBed } from '@angular/core/testing';
 import { Auth } from '../../core/auth';
 
 describe('ExamHub', () => {
-  async function render(detail = claudeDetail, signedIn = false) {
+  async function render(detail = claudeDetail) {
     const s = setup(ExamHub);
-    TestBed.inject(Auth).state.set({ signedIn, email: signedIn ? 'a@example.test' : undefined, guestResults: 1 });
+    TestBed.inject(Auth).state.set({ signedIn: true, email: 'a@example.test', owner: 'user:1' });
     s.fixture.componentRef.setInput('examId', 'ccao-f');
     s.fixture.detectChanges();
     s.http.expectOne('/api/exams/ccao-f').flush(detail);
@@ -52,17 +52,11 @@ describe('ExamHub', () => {
     expect(links).toContain('/results/7');
   });
 
-  it("says a guest's recent attempts are kept in this browser", async () => {
+  it("calls them the account's results, with nothing about this browser", async () => {
     const s = await render();
-    s.fixture.detectChanges();
-    expect(s.el.textContent).toContain('Your results in this browser');
-    expect(s.el.textContent).not.toContain('Your recent attempts');
-  });
-
-  it("calls them the account's results when signed in", async () => {
-    const s = await render(claudeDetail, true);
     s.fixture.detectChanges();
     expect(s.el.textContent).toContain('Your recent results');
     expect(s.el.textContent).not.toContain('in this browser');
+    expect(s.el.textContent).not.toContain('Create an account');
   });
 });

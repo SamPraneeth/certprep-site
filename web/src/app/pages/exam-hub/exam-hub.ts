@@ -2,7 +2,6 @@ import { Component, computed, inject, input, OnInit, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { Attempt, Exam, Source } from '../../api/models';
-import { Auth } from '../../core/auth';
 import { DayPipe } from '../../shared/day.pipe';
 
 @Component({
@@ -81,11 +80,7 @@ import { DayPipe } from '../../shared/day.pipe';
         }
 
         @if (attempts().length) {
-          <h2>{{ auth.state()?.signedIn ? 'Your recent results' : 'Your results in this browser' }}</h2>
-          @if (!auth.state()?.signedIn) {
-            <p class="small">You're not signed in, so these are kept for this browser only.
-              <a routerLink="/sign-up" [queryParams]="{ returnUrl: '/exams/' + e.id }">Create an account</a> to keep them with you.</p>
-          }
+          <h2>Your recent results</h2>
           <ul class="links">
             @for (a of attempts(); track a.id) {
               <li><a [routerLink]="['/results', a.id]">{{ a.setName || a.domainName + ' practice' }}: {{ a.percent }}%</a>
@@ -110,7 +105,6 @@ import { DayPipe } from '../../shared/day.pipe';
 export class ExamHub implements OnInit {
   readonly examId = input.required<string>();
   private readonly api = inject(Api);
-  protected readonly auth = inject(Auth);
   protected readonly exam = signal<Exam | null>(null);
   protected readonly attempts = signal<Attempt[]>([]);
   protected readonly error = signal('');

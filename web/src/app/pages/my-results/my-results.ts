@@ -1,22 +1,16 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { Attempt } from '../../api/models';
-import { Auth } from '../../core/auth';
 import { DayPipe } from '../../shared/day.pipe';
 
-/** Every result the caller owns: their account's when signed in, otherwise this browser's. */
+/** Every result the signed-in account owns. */
 @Component({
   selector: 'app-my-results',
   imports: [RouterLink, DayPipe],
   template: `
     <div class="wrap pad">
-      <h1>{{ signedIn() ? 'Your results' : 'Results saved in this browser' }}</h1>
-      @if (!signedIn()) {
-        <p class="lead">You're not signed in, so these results are kept for this browser only.
-          <a routerLink="/sign-up" [queryParams]="{ returnUrl: '/results' }">Create an account</a> to keep them with you, or
-          <a routerLink="/sign-in" [queryParams]="{ returnUrl: '/results' }">sign in</a>.</p>
-      }
+      <h1>Your results</h1>
       @if (error()) {<p class="banner warn" role="alert">{{ error() }}</p>}
       @if (attempts(); as list) {
         @if (list.length) {
@@ -36,8 +30,6 @@ import { DayPipe } from '../../shared/day.pipe';
 })
 export class MyResults implements OnInit {
   private readonly api = inject(Api);
-  private readonly auth = inject(Auth);
-  protected readonly signedIn = computed(() => !!this.auth.state()?.signedIn);
   protected readonly attempts = signal<Attempt[] | null>(null);
   protected readonly error = signal('');
 

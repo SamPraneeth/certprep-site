@@ -5,7 +5,7 @@ export function retiredReason(err: { status?: number; error?: { code?: string; m
     : null;
 }
 
-/** The API refused to save as a guest what was meant for the account, because the sign-in had ended. */
-export function isSignedOut(err: { status?: number; error?: { code?: string } }): boolean {
-  return err.status === 401 && err.error?.code === 'signed-out';
+/** The API answered 401: the sign-in has ended (the API restarted, or 12 hours passed). */
+export function isSignedOut(err: { status?: number }): boolean {
+  return err?.status === 401;
 }

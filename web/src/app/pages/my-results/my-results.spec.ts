@@ -5,9 +5,9 @@ import { setup } from '../../testing/setup';
 import { Auth } from '../../core/auth';
 
 describe('MyResults', () => {
-  async function render(signedIn: boolean) {
+  async function render() {
     const s = setup(MyResults);
-    TestBed.inject(Auth).state.set(signedIn ? { signedIn, email: 'a@example.test', guestResults: 0 } : { signedIn, guestResults: 1 });
+    TestBed.inject(Auth).state.set({ signedIn: true, email: 'a@example.test', owner: 'user:1' });
     s.fixture.detectChanges();
     s.http.expectOne('/api/attempts').flush([attempt]);
     await s.fixture.whenStable();
@@ -16,15 +16,11 @@ describe('MyResults', () => {
   }
 
   it('lists the account\'s results when signed in', async () => {
-    const { el } = await render(true);
+    const { el } = await render();
     expect(el.querySelector('h1')?.textContent).toContain('Your results');
     expect(el.querySelector('a[href="/results/7"]')?.textContent).toContain('Test 1');
     expect(el.textContent).not.toContain('Create an account');
+    expect(el.textContent).not.toContain('in this browser');
   });
 
-  it('says guest results stay in this browser and offers an account', async () => {
-    const { el } = await render(false);
-    expect(el.querySelector('h1')?.textContent).toContain('Results saved in this browser');
-    expect(el.textContent).toContain('Create an account');
-  });
 });

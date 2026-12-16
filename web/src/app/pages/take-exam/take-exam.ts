@@ -99,7 +99,7 @@ export class TakeExam implements OnInit, OnDestroy {
   protected readonly timeUp = signal(false);
   /** The exam version retired while this run was open, so it can't be saved, only discarded. */
   protected readonly retired = signal(false);
-  /** The sign-in ended before submit, so the API didn't file the exam as a guest's. */
+  /** The sign-in ended before submit, so the API saved nothing; the answers wait for a new sign-in. */
   protected readonly signedOut = signal(false);
   protected readonly answered = computed(() => (this.run() ? answeredCount(this.run()!) : 0));
   protected readonly unanswered = computed(() => (this.run()?.questions.length ?? 0) - this.answered());
@@ -129,8 +129,16 @@ export class TakeExam implements OnInit, OnDestroy {
         }
         this.begin(startRun(this.examId(), data, owner));
       },
-      error: err => this.error.set(retiredReason(err)
-        ?? (err.status === 404 ? 'There is no such mock exam.' : 'Couldn\'t reach the API.')),
+      error: err => {
+        if (isSignedOut(err)) {
+          this.signedOut.set(true);
+          this.auth.noticeSignedOut();
+          this.error.set('You were signed out. Sign in again to take this mock exam.');
+          return;
+        }
+        this.error.set(retiredReason(err)
+          ?? (err.status === 404 ? 'There is no such mock exam.' : 'Couldn\'t reach the API.'));
+      },
     });
   }
 
@@ -222,8 +230,7 @@ export class TakeExam implements OnInit, OnDestroy {
     this.error.set('');
     this.signedOut.set(false);
     clearInterval(this.timer);
-    const forAccount = this.auth.state()?.signedIn === true;
-    this.api.saveAttempt({ ...toAttemptRequest(run, timeUp), forAccount }).subscribe({
+    this.api.saveAttempt(toAttemptRequest(run, timeUp)).subscribe({
       next: attempt => {
         clearRun(localStorage, run);
         this.router.navigate(['/results', attempt.id]);
@@ -249,7 +256,7 @@ export class TakeExam implements OnInit, OnDestroy {
         if (isSignedOut(err)) {
           this.signedOut.set(true);
           this.auth.noticeSignedOut();
-          this.error.set('You were signed out, so this exam wasn\'t saved. Your answers are still kept in this browser. Sign in again, then press Submit exam to save it to your account, or press Submit exam now to save it in this browser only.');
+          this.error.set('You were signed out, so this exam wasn\'t saved. Your answers are still kept in this browser. Sign in again, then press Submit exam to save it to your account.');
           return;
         }
         this.error.set('Couldn\'t save your exam. Your answers are still kept in this browser. Check that the API is running, then press Submit exam again.');

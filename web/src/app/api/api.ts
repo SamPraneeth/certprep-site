@@ -40,7 +40,7 @@ export class Api {
     return this.http.get<Attempt>(`${this.base}/attempts/${encodeURIComponent(String(id))}`);
   }
 
-  /** The caller's own results across every exam (account, or this guest browser). */
+  /** The signed-in account's results across every exam. */
   myAttempts(): Observable<Attempt[]> {
     return this.http.get<Attempt[]>(`${this.base}/attempts`);
   }

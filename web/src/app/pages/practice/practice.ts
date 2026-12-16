@@ -16,7 +16,11 @@ import { SourceLine } from '../../shared/source-line';
     <div class="wrap run">
       @if (error()) {
         <p class="banner warn" role="alert">{{ error() }}</p>
-        <p><a [routerLink]="['/exams', examId()]">Back to the exam</a></p>
+        @if (signedOut()) {
+          <p><a routerLink="/sign-in" [queryParams]="{ returnUrl: '/exams/' + examId() + '/practice/' + domainId() }">Sign in again</a></p>
+        } @else {
+          <p><a [routerLink]="['/exams', examId()]">Back to the exam</a></p>
+        }
       }
       @if (current(); as q) {
         <span class="eyebrow">Practice this domain</span>
@@ -63,6 +67,7 @@ export class Practice implements OnInit {
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  protected readonly signedOut = signal(false);
   protected readonly current = computed(() => this.questions()[this.i()]);
   private readonly answers: AnswerInput[] = [];
   private started = Date.now();
@@ -88,8 +93,12 @@ export class Practice implements OnInit {
         this.result.set(r);
         this.busy.set(false);
       },
-      error: () => {
+      error: err => {
         this.busy.set(false);
+        if (isSignedOut(err)) {
+          this.signedOutNow('You were signed out, so that answer wasn\'t checked. Sign in again, then take this quiz again.');
+          return;
+        }
         this.error.set('Couldn\'t check that answer. Check that the API is running, then try again.');
       },
     });
@@ -107,18 +116,22 @@ export class Practice implements OnInit {
     this.api.saveAttempt({
       examId: this.examId(), mode: 'practice', domainId: this.domainId(),
       seconds: Math.round((Date.now() - this.started) / 1000), timeUp: false, answers: this.answers,
-      forAccount: this.auth.state()?.signedIn === true,
     }).subscribe({
       next: a => this.router.navigate(['/results', a.id]),
       error: err => {
         this.busy.set(false);
         if (isSignedOut(err)) {
-          this.auth.noticeSignedOut();
-          this.error.set('You were signed out, so this quiz wasn\'t saved. Press See my results again to save it in this browser only.');
+          this.signedOutNow('You were signed out, so this quiz wasn\'t saved. Sign in again, then take it again.');
           return;
         }
         this.error.set('Couldn\'t save this quiz. Check that the API is running, then press See my results again.');
       },
     });
+  }
+
+  private signedOutNow(message: string) {
+    this.signedOut.set(true);
+    this.auth.noticeSignedOut();
+    this.error.set(message);
   }
 }

@@ -17,7 +17,7 @@ describe('SignIn', () => {
     click(buttonByText(s.el, 'Sign in'));
     const req = s.http.expectOne('/api/auth/sign-in');
     expect(req.request.body).toEqual({ email: 'a@example.test', password: 'correct horse battery' });
-    req.flush({ signedIn: true, email: 'a@example.test', guestResults: 0 });
+    req.flush({ signedIn: true, email: 'a@example.test' });
     await s.fixture.whenStable();
     expect(s.navigate).toHaveBeenCalledWith(['/exams/ccao-f']);
   });
@@ -29,7 +29,7 @@ describe('SignIn', () => {
     await s.fixture.whenStable();
     fill(s.el, 'a@example.test', 'correct horse battery');
     click(buttonByText(s.el, 'Sign in'));
-    s.http.expectOne('/api/auth/sign-in').flush({ signedIn: true, email: 'a@example.test', guestResults: 0 });
+    s.http.expectOne('/api/auth/sign-in').flush({ signedIn: true, email: 'a@example.test' });
     await s.fixture.whenStable();
     expect(s.navigate).toHaveBeenCalledWith(['/']);
   });

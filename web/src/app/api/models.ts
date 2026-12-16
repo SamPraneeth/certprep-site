@@ -99,8 +99,6 @@ export interface AttemptRequest {
   seconds: number;
   timeUp: boolean;
   answers: AnswerInput[];
-  /** True while signed in: the API then refuses to file it as a guest's if the session has ended. */
-  forAccount?: boolean;
 }
 
 export interface DomainResult { domainId: string; name: string; correct: number; total: number; percent: number; }
@@ -157,13 +155,10 @@ export interface DayItem {
 export interface DaySection { section: string; items: DayItem[]; }
 export interface ExamDay { checklist: DaySection[]; endRules: DayItem[]; ifItHappens: DayItem[]; }
 
-/** Who is using the site: a signed-in account, or a guest (with how many results this browser saved). */
+/** Who is using the site. Every page but home, sign-in and sign-up needs a sign-in. */
 export interface Me {
   signedIn: boolean;
-  email?: string;
-  guestResults: number;
-  /** After sign-up: how many guest results moved into the new account. */
-  moved?: number;
-  /** Whose exams in progress this browser may resume: "user:<id>" or "guest:<start of the guest key>". */
-  owner?: string;
+  email?: string | null;
+  /** Whose exams in progress this browser may resume: "user:<id>"; absent when signed out. */
+  owner?: string | null;
 }

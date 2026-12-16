@@ -40,7 +40,7 @@ export class App {
   private readonly router = inject(Router);
 
   constructor() {
-    this.auth.load().subscribe({ error: () => this.auth.state.set({ signedIn: false, guestResults: 0 }) });
+    this.auth.load().subscribe({ error: () => this.auth.state.set({ signedIn: false }) });
   }
 
   protected signOut() {

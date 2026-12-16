@@ -50,9 +50,9 @@ describe('Practice', () => {
     expect(el.querySelector('[role=alert]')?.textContent).toContain('retired on 2026-12-01');
   });
 
-  it('says when the sign-in ended, and saves in this browser on the next press', async () => {
+  it('says when the sign-in ended and offers to sign in again', async () => {
     const { fixture, http, el } = setup(Practice);
-    TestBed.inject(Auth).state.set({ signedIn: true, email: 'me@example.test', guestResults: 0 });
+    TestBed.inject(Auth).state.set({ signedIn: true, email: 'me@example.test', owner: 'user:1' });
     fixture.componentRef.setInput('examId', 'ccao-f');
     fixture.componentRef.setInput('domainId', '1');
     fixture.detectChanges();
@@ -65,12 +65,31 @@ describe('Practice', () => {
     await fixture.whenStable();
     click(buttonByText(el, 'See my results'));
     const first = http.expectOne('/api/attempts');
-    expect(first.request.body.forAccount).toBe(true);
-    first.flush({ message: 'You were signed out.', code: 'signed-out' }, { status: 401, statusText: 'Unauthorized' });
-    http.expectOne('/api/auth/me').flush({ signedIn: false, guestResults: 0 });
+    expect(first.request.body.forAccount).toBeUndefined();
+    first.flush({ message: 'Sign in first.', code: 'sign-in-needed' }, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/auth/me').flush({ signedIn: false });
     await fixture.whenStable();
     expect(el.textContent).toContain('You were signed out, so this quiz wasn\'t saved');
-    click(buttonByText(el, 'See my results'));
-    expect(http.expectOne('/api/attempts').request.body.forAccount).toBe(false);
+    expect(el.textContent).not.toContain('in this browser only');
+    const link = el.querySelector('a[href^="/sign-in"]') as HTMLAnchorElement;
+    expect(decodeURIComponent(link.getAttribute('href')!)).toContain('returnUrl=/exams/ccao-f/practice/1');
+  });
+
+  it('says so when the sign-in ended while checking an answer', async () => {
+    const { fixture, http, el } = setup(Practice);
+    TestBed.inject(Auth).state.set({ signedIn: true, email: 'me@example.test', owner: 'user:1' });
+    fixture.componentRef.setInput('examId', 'ccao-f');
+    fixture.componentRef.setInput('domainId', '1');
+    fixture.detectChanges();
+    http.expectOne('/api/exams/ccao-f/domains/1/practice?count=10').flush([question('q1')]);
+    await fixture.whenStable();
+    click(el.querySelector('input[value="q1-a"]'));
+    await fixture.whenStable();
+    click(buttonByText(el, 'Check answer'));
+    http.expectOne('/api/questions/q1/check').flush({ code: 'sign-in-needed' }, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/auth/me').flush({ signedIn: false });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('You were signed out');
+    expect(el.querySelector('a[href^="/sign-in"]')).not.toBeNull();
   });
 });
