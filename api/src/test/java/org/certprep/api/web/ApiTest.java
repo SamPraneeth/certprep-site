@@ -19,7 +19,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.certprep.api.auth.TestAccounts;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,12 +38,17 @@ import tools.jackson.databind.json.JsonMapper;
 @ActiveProfiles("test")
 class ApiTest {
 
-    /** Attempts belong to whoever saved them, so these tests act as one guest browser. */
-    static final jakarta.servlet.http.Cookie GUEST =
-            new jakarta.servlet.http.Cookie("certprep_guest", "test-guest-browser-aaaaaaaaaaaaaaaaaaaaaaaa");
 
     @Autowired
+    WebApplicationContext context;
+
+    /** Every page but home needs a sign-in, so these tests act as one signed-in account. */
     MockMvc mvc;
+
+    @BeforeEach
+    void signIn() {
+        mvc = TestAccounts.mvcSignedIn(context, jdbc);
+    }
 
     @Autowired
     JdbcTemplate jdbc;
@@ -58,7 +66,7 @@ class ApiTest {
     }
 
     private String postJson(String url, Object body, int expectedStatus) throws Exception {
-        return mvc.perform(post(url).with(csrf()).cookie(GUEST).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+        return mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
                 .andExpect(status().is(expectedStatus))
                 .andReturn().getResponse().getContentAsString();
     }
@@ -174,7 +182,7 @@ class ApiTest {
 
     @Test
     void invalidRequestsDoNotEchoInternalErrors() throws Exception {
-        String body = mvc.perform(post("/api/attempts").with(csrf()).cookie(GUEST).contentType(MediaType.APPLICATION_JSON).content("{not json"))
+        String body = mvc.perform(post("/api/attempts").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString();
         assertThat(body).doesNotContain("Exception").doesNotContain("jackson");
     }
@@ -223,7 +231,7 @@ class ApiTest {
         request.put("timeUp", false);
         request.put("answers", answers);
 
-        String created = mvc.perform(post("/api/attempts").with(csrf()).cookie(GUEST).contentType(MediaType.APPLICATION_JSON)
+        String created = mvc.perform(post("/api/attempts").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", startsWith("/api/attempts/")))
@@ -250,11 +258,11 @@ class ApiTest {
                 Integer.class, id.longValue());
         assertThat(domainTotal).isEqualTo(14);
 
-        mvc.perform(get("/api/attempts/" + id).cookie(GUEST))
+        mvc.perform(get("/api/attempts/" + id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(1))
                 .andExpect(jsonPath("$.answers[0].questionId").value(ids.get(0)));
-        mvc.perform(get("/api/attempts").cookie(GUEST).param("examId", "ccao-f"))
+        mvc.perform(get("/api/attempts").param("examId", "ccao-f"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(id.intValue()));
     }
@@ -345,7 +353,7 @@ class ApiTest {
         String refused = postJson("/api/attempts", request, 409);
         assertThat((String) JsonPath.read(refused, "$.message")).contains("retired");
         assertThat((String) JsonPath.read(refused, "$.code")).isEqualTo("exam-retired");
-        mvc.perform(get("/api/attempts/" + oldId).cookie(GUEST)).andExpect(status().isOk());
+        mvc.perform(get("/api/attempts/" + oldId)).andExpect(status().isOk());
     }
 
     @Test
@@ -410,7 +418,7 @@ class ApiTest {
         }
         String refused = postJson("/api/attempts", request, 409);
         assertThat((String) JsonPath.read(refused, "$.message")).contains("no longer offered");
-        mvc.perform(get("/api/attempts/" + oldId).cookie(GUEST)).andExpect(status().isOk());
+        mvc.perform(get("/api/attempts/" + oldId)).andExpect(status().isOk());
     }
 
     @Test

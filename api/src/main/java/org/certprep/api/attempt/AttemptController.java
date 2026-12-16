@@ -1,14 +1,10 @@
 package org.certprep.api.attempt;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
-import org.certprep.api.auth.Owner;
-import org.certprep.api.auth.OwnerResolver;
+import org.certprep.api.auth.CurrentUser;
 import org.certprep.api.web.ApiErrors.NotFound;
-import org.certprep.api.web.ApiErrors.SignedOut;
 import org.certprep.api.web.Views.AttemptView;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,35 +20,29 @@ import org.springframework.web.bind.annotation.RestController;
 class AttemptController {
 
     private final AttemptService attempts;
-    private final OwnerResolver owners;
+    private final CurrentUser user;
 
-    AttemptController(AttemptService attempts, OwnerResolver owners) {
+    AttemptController(AttemptService attempts, CurrentUser user) {
         this.attempts = attempts;
-        this.owners = owners;
+        this.user = user;
     }
 
-    /** Saved for the signed-in account, or for this guest browser (which gets a guest cookie if it has none). */
+    /** Saved for the signed-in account. Signed out, the security filter chain answers 401 before this runs. */
     @PostMapping
-    ResponseEntity<AttemptView> create(@Valid @RequestBody AttemptRequest request, HttpServletRequest req,
-            HttpServletResponse res) {
-        if (request.isForAccount() && !owners.current(req).signedIn()) {
-            throw new SignedOut("You were signed out, so this wasn't saved to your account. Sign in again and submit,"
-                    + " or submit again to save it in this browser.");
-        }
-        Owner owner = owners.forSaving(req, res);
-        long id = attempts.save(request, owner);
-        return ResponseEntity.created(URI.create("/api/attempts/" + id)).body(attempts.find(id, owner).orElseThrow());
+    ResponseEntity<AttemptView> create(@Valid @RequestBody AttemptRequest request) {
+        long id = attempts.save(request, user.id());
+        return ResponseEntity.created(URI.create("/api/attempts/" + id)).body(attempts.find(id, user.id()).orElseThrow());
     }
 
     /** 404 for an attempt that belongs to someone else, so ids can't be probed. */
     @GetMapping("/{id}")
-    AttemptView get(@PathVariable long id, HttpServletRequest req) {
-        return attempts.find(id, owners.current(req)).orElseThrow(() -> new NotFound("No attempt " + id));
+    AttemptView get(@PathVariable long id) {
+        return attempts.find(id, user.id()).orElseThrow(() -> new NotFound("No attempt " + id));
     }
 
-    /** The caller's own last 20: the account's when signed in, otherwise this guest browser's. */
+    /** The signed-in account's last 20. */
     @GetMapping
-    List<AttemptView> recent(@RequestParam(required = false) String examId, HttpServletRequest req) {
-        return attempts.recent(examId, 20, owners.current(req));
+    List<AttemptView> recent(@RequestParam(required = false) String examId) {
+        return attempts.recent(examId, 20, user.id());
     }
 }

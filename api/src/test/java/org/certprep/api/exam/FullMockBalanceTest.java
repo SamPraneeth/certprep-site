@@ -9,10 +9,14 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.certprep.api.auth.TestAccounts;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -36,7 +40,18 @@ class FullMockBalanceTest {
     static final int TOLERANCE = 1;
 
     @Autowired
+    WebApplicationContext context;
+
+    /** Every page but home needs a sign-in, so these tests act as one signed-in account. */
     MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @BeforeEach
+    void signIn() {
+        mvc = TestAccounts.mvcSignedIn(context, jdbc);
+    }
 
     @Test
     void largestRemainderTargetsForTheClaudeExam() {

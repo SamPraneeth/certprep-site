@@ -1,8 +1,10 @@
 package org.certprep.api.auth;
 
+import jakarta.servlet.DispatcherType;
 import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -18,7 +20,8 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 /**
  * Sign-in is kept in the server's session (an HttpOnly cookie); page scripts never see it.
- * Every endpoint stays open to guests: what a caller may see is decided by who owns the data.
+ * Signed out, only the health check, the sign-in calls and the exam list on the home page answer; every
+ * other path is 401 (deny by default, so a new endpoint is closed until it is opened on purpose).
  * POSTs need the CSRF token: the API sets it in the XSRF-TOKEN cookie, and Angular's HttpClient
  * sends it back in the X-XSRF-TOKEN header.
  */
@@ -54,7 +57,11 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, CookieCsrfTokenRepository csrfTokens,
             SecurityContextRepository contexts) throws Exception {
-        http.authorizeHttpRequests(a -> a.anyRequest().permitAll())
+        http.authorizeHttpRequests(a -> a
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/exams").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .anyRequest().authenticated())
                 .csrf(c -> c.spa().csrfTokenRepository(csrfTokens))
                 .securityContext(s -> s.securityContextRepository(contexts))
                 .formLogin(f -> f.disable())

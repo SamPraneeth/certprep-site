@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Each attempt belongs to an account or a guest browser, and callers see only their own. */
+/** Each attempt belongs to an account, callers see only their own, and nothing works signed out. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -40,7 +40,7 @@ class OwnershipTest {
     private final JsonMapper json = JsonMapper.builder().build();
     private static int counter;
 
-    /** One browser: its session (if signed in) and its guest cookie (if any). */
+    /** One browser: its session (if signed in) and any guest cookie the API sets (it should set none). */
     final class Browser {
         MockHttpSession session;
         Cookie guest;
@@ -68,25 +68,30 @@ class OwnershipTest {
                     .content(json.writeValueAsString(body)));
         }
 
+        MockHttpServletResponse save() throws Exception {
+            return postJson("/api/attempts", Map.of("examId", "ccao-f", "mode", "exam", "setId", "t1", "seconds", 60,
+                    "answers", List.of()));
+        }
+
         long takeExam() throws Exception {
-            MockHttpServletResponse r = postJson("/api/attempts", Map.of("examId", "ccao-f", "mode", "exam",
-                    "setId", "t1", "seconds", 60, "answers", List.of()));
+            MockHttpServletResponse r = save();
             assertThat(r.getStatus()).isEqualTo(201);
             return ((Number) JsonPath.read(r.getContentAsString(), "$.id")).longValue();
         }
 
         List<Integer> listed() throws Exception {
-            return JsonPath.read(run(get("/api/attempts")).getContentAsString(), "$[*].id");
+            MockHttpServletResponse r = run(get("/api/attempts"));
+            assertThat(r.getStatus()).isEqualTo(200);
+            return JsonPath.read(r.getContentAsString(), "$[*].id");
         }
 
         int open(long id) throws Exception {
             return run(get("/api/attempts/" + id)).getStatus();
         }
 
-        String signUp(boolean move) throws Exception {
+        String signUp() throws Exception {
             String email = "owner" + (++counter) + "-" + System.nanoTime() + "@example.test";
-            MockHttpServletResponse r = postJson("/api/auth/sign-up",
-                    Map.of("email", email, "password", PASSWORD, "moveGuestResults", move));
+            MockHttpServletResponse r = postJson("/api/auth/sign-up", Map.of("email", email, "password", PASSWORD));
             assertThat(r.getStatus()).isEqualTo(201);
             return r.getContentAsString();
         }
@@ -110,79 +115,71 @@ class OwnershipTest {
         return JsonPath.read(meJson, "$.email");
     }
 
+    private static String sha256(String text) throws Exception {
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(text.getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
+    }
+
     @Test
-    void attemptMeantForAnAccountIsRefusedWhenTheSessionHasEnded() throws Exception {
+    void signedOutABrowserCanNeitherSaveNorListNorOpen() throws Exception {
+        Browser account = new Browser();
+        account.signUp();
+        long id = account.takeExam();
+
         Browser b = new Browser();
-        b.signUp(false);
-        b.session = new MockHttpSession(); // the API restarted or the session timed out
-        MockHttpServletResponse r = b.postJson("/api/attempts", Map.of("examId", "ccao-f", "mode", "exam",
-                "setId", "t1", "seconds", 60, "answers", List.of(), "forAccount", true));
+        MockHttpServletResponse r = b.save();
         assertThat(r.getStatus()).isEqualTo(401);
-        assertThat((String) JsonPath.read(r.getContentAsString(), "$.code")).isEqualTo("signed-out");
-        assertThat(b.guest).as("nothing saved, so no guest cookie").isNull();
-        assertThat(b.listed()).isEmpty();
+        assertThat((String) JsonPath.read(r.getContentAsString(), "$.code")).isEqualTo("sign-in-needed");
+        assertThat(b.run(get("/api/attempts")).getStatus()).isEqualTo(401);
+        assertThat(b.open(id)).isEqualTo(401);
+        assertThat(b.guest).as("no guest cookie any more").isNull();
     }
 
     @Test
-    void attemptMeantForAnAccountSavesWhileSignedIn() throws Exception {
+    void anExamSubmittedAfterTheSessionEndedIsRefusedAndNotSaved() throws Exception {
         Browser b = new Browser();
-        b.signUp(false);
-        MockHttpServletResponse r = b.postJson("/api/attempts", Map.of("examId", "ccao-f", "mode", "exam",
-                "setId", "t1", "seconds", 60, "answers", List.of(), "forAccount", true));
-        assertThat(r.getStatus()).isEqualTo(201);
+        b.signUp();
+        b.session = new MockHttpSession(); // the API restarted or the session timed out
+        MockHttpServletResponse r = b.save();
+        assertThat(r.getStatus()).isEqualTo(401);
+        assertThat((String) JsonPath.read(r.getContentAsString(), "$.code")).isEqualTo("sign-in-needed");
+        assertThat(b.guest).isNull();
     }
 
     @Test
-    void guestAttemptSetsHttpOnlyGuestCookie() throws Exception {
+    void anAttemptIsSavedForTheSignedInAccountWithNoGuestKey() throws Exception {
         Browser b = new Browser();
+        b.signUp();
         long id = b.takeExam();
-        assertThat(b.guest).isNotNull();
-        assertThat(b.guest.isHttpOnly()).isTrue();
-        assertThat(b.guest.getPath()).isEqualTo("/api");
-        assertThat(((org.springframework.mock.web.MockCookie) b.guest).getSameSite()).isEqualTo("Lax");
-        String key = jdbc.queryForObject("SELECT guest_key FROM attempts WHERE id = ?", String.class, id);
-        assertThat(key).hasSize(64).isNotEqualTo(b.guest.getValue());
-        assertThat(jdbc.queryForObject("SELECT user_id FROM attempts WHERE id = ?", Long.class, id)).isNull();
-    }
-
-    @Test
-    void guestSeesOwnAttemptsOnly() throws Exception {
-        Browser one = new Browser();
-        Browser two = new Browser();
-        long mine = one.takeExam();
-        long theirs = two.takeExam();
-        assertThat(one.listed()).contains((int) mine).doesNotContain((int) theirs);
-        assertThat(one.open(mine)).isEqualTo(200);
-        assertThat(one.open(theirs)).isEqualTo(404);
-        assertThat(new Browser().listed()).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT user_id FROM attempts WHERE id = ?", Long.class, id)).isNotNull();
+        assertThat(jdbc.queryForObject("SELECT guest_key FROM attempts WHERE id = ?", String.class, id)).isNull();
+        assertThat(b.guest).isNull();
     }
 
     @Test
     void accountSeesOnlyItsOwnAttempts() throws Exception {
         Browser a = new Browser();
-        a.signUp(false);
+        a.signUp();
         long aAttempt = a.takeExam();
         Browser b = new Browser();
-        b.signUp(false);
+        b.signUp();
         long bAttempt = b.takeExam();
-        Browser guest = new Browser();
-        long guestAttempt = guest.takeExam();
 
         assertThat(a.listed()).containsExactly((int) aAttempt);
         assertThat(b.listed()).containsExactly((int) bAttempt);
         assertThat(a.open(bAttempt)).isEqualTo(404);
-        assertThat(a.open(guestAttempt)).isEqualTo(404);
-        assertThat(guest.open(aAttempt)).isEqualTo(404);
-        assertThat(jdbc.queryForObject("SELECT guest_key FROM attempts WHERE id = ?", String.class, aAttempt)).isNull();
+        assertThat(b.open(aAttempt)).isEqualTo(404);
+        assertThat(a.open(aAttempt)).isEqualTo(200);
     }
 
     @Test
     void sameBrowserSwitchingAccountsSeesOnlyTheSignedInOne() throws Exception {
         Browser shared = new Browser();
-        String a = email(shared.signUp(false));
+        String a = email(shared.signUp());
         long aAttempt = shared.takeExam();
         shared.signOut();
-        String b = email(shared.signUp(false));
+        assertThat(shared.run(get("/api/attempts")).getStatus()).isEqualTo(401);
+        String b = email(shared.signUp());
         assertThat(shared.listed()).isEmpty();
         assertThat(shared.open(aAttempt)).isEqualTo(404);
         shared.signOut();
@@ -194,6 +191,7 @@ class OwnershipTest {
     @Test
     void listCanBeFilteredByExam() throws Exception {
         Browser b = new Browser();
+        b.signUp();
         long id = b.takeExam();
         List<Integer> forExam = JsonPath.read(b.run(get("/api/attempts").param("examId", "ccao-f"))
                 .getContentAsString(), "$[*].id");
@@ -204,119 +202,61 @@ class OwnershipTest {
     }
 
     @Test
-    void legacyAttemptStillOpensButIsNotListed() throws Exception {
+    void legacyAttemptOpensForAnySignedInAccountButIsNotListed() throws Exception {
         Browser maker = new Browser();
+        maker.signUp();
         long id = maker.takeExam();
         jdbc.update("UPDATE attempts SET guest_key = NULL, user_id = NULL WHERE id = ?", id);
         Browser stranger = new Browser();
-        stranger.signUp(false);
+        stranger.signUp();
         assertThat(stranger.open(id)).isEqualTo(200);
-        assertThat(new Browser().open(id)).isEqualTo(200);
         assertThat(stranger.listed()).doesNotContain((int) id);
         assertThat(maker.listed()).doesNotContain((int) id);
+        assertThat(new Browser().open(id)).as("signed out").isEqualTo(401);
     }
 
     @Test
-    void signOutReturnsToGuestResults() throws Exception {
+    void anAttemptAnEarlierBuildSavedForAGuestOpensForNoOne() throws Exception {
+        Browser maker = new Browser();
+        maker.signUp();
+        long id = maker.takeExam();
+        String token = "a".repeat(43);
+        jdbc.update("UPDATE attempts SET user_id = NULL, guest_key = ? WHERE id = ?", sha256(token), id);
+
+        Browser stranger = new Browser();
+        stranger.signUp();
+        assertThat(stranger.open(id)).isEqualTo(404);
+        assertThat(stranger.listed()).doesNotContain((int) id);
+
+        Browser thatGuest = new Browser();
+        thatGuest.signUp();
+        thatGuest.guest = new Cookie(GUEST, token);
+        assertThat(thatGuest.open(id)).as("the old guest cookie proves nothing now").isEqualTo(404);
+        assertThat(thatGuest.listed()).doesNotContain((int) id);
+    }
+
+    @Test
+    void signUpIgnoresAnOldPagesRequestToMoveGuestResults() throws Exception {
         Browser b = new Browser();
-        long asGuest = b.takeExam();
-        b.signUp(false);
-        long asAccount = b.takeExam();
-        assertThat(b.listed()).containsExactly((int) asAccount);
+        b.guest = new Cookie(GUEST, "b".repeat(43));
+        String email = "owner" + (++counter) + "-" + System.nanoTime() + "@example.test";
+        MockHttpServletResponse r = b.postJson("/api/auth/sign-up",
+                Map.of("email", email, "password", PASSWORD, "moveGuestResults", true));
+        assertThat(r.getStatus()).isEqualTo(201);
+        assertThat(r.getContentAsString()).doesNotContain("moved").doesNotContain("guestResults");
+        assertThat(r.getCookie(GUEST)).as("the API neither sets nor clears it").isNull();
+    }
+
+    @Test
+    void meGivesASignedInAccountItsOwnOwnerAndNoneSignedOut() throws Exception {
+        Browser b = new Browser();
+        assertThat((Object) JsonPath.read(b.me(), "$.owner")).isNull();
+        b.signUp();
+        String owner = JsonPath.read(b.me(), "$.owner");
+        long id = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email(b.me()));
+        assertThat(owner).isEqualTo("user:" + id);
         b.signOut();
-        assertThat(b.listed()).containsExactly((int) asGuest);
-        assertThat(b.open(asAccount)).isEqualTo(404);
-    }
-
-    @Test
-    void meCountsGuestResults() throws Exception {
-        Browser b = new Browser();
-        b.takeExam();
-        b.takeExam();
-        assertThat((Integer) JsonPath.read(b.me(), "$.guestResults")).isEqualTo(2);
-    }
-
-    @Test
-    void signUpWithMoveTakesGuestResults() throws Exception {
-        Browser b = new Browser();
-        long first = b.takeExam();
-        long second = b.takeExam();
-        String me = b.signUp(true);
-        assertThat((Integer) JsonPath.read(me, "$.moved")).isEqualTo(2);
-        assertThat(b.guest).as("guest cookie cleared").isNull();
-        assertThat(b.listed()).containsExactlyInAnyOrder((int) first, (int) second);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM attempts WHERE id IN (?, ?) AND guest_key IS NULL",
-                Integer.class, first, second)).isEqualTo(2);
-        b.signOut();
-        assertThat(b.listed()).isEmpty();
-    }
-
-    @Test
-    void signUpWithoutMoveLeavesThem() throws Exception {
-        Browser b = new Browser();
-        long asGuest = b.takeExam();
-        String me = b.signUp(false);
-        assertThat((Integer) JsonPath.read(me, "$.moved")).isZero();
-        assertThat(b.listed()).isEmpty();
-        b.signOut();
-        assertThat(b.listed()).containsExactly((int) asGuest);
-    }
-
-    @Test
-    void signInNeverMovesGuestResults() throws Exception {
-        Browser account = new Browser();
-        String email = email(account.signUp(false));
-        Browser b = new Browser();
-        long asGuest = b.takeExam();
-        b.signIn(email);
-        assertThat(b.listed()).doesNotContain((int) asGuest);
-        assertThat(jdbc.queryForObject("SELECT user_id FROM attempts WHERE id = ?", Long.class, asGuest)).isNull();
-    }
-
-    @Test
-    void moveWithNoGuestCookieMovesNothing() throws Exception {
-        Browser b = new Browser();
-        String me = b.signUp(true);
-        assertThat((Integer) JsonPath.read(me, "$.moved")).isZero();
-    }
-
-    @Test
-    void forgedGuestCookieSeesNothing() throws Exception {
-        Browser real = new Browser();
-        long id = real.takeExam();
-        Browser forger = new Browser();
-        forger.guest = new Cookie(GUEST, "not-a-real-token");
-        assertThat(forger.listed()).isEmpty();
-        assertThat(forger.open(id)).isEqualTo(404);
-        // The stored hash itself doesn't work as a cookie either.
-        forger.guest = new Cookie(GUEST, jdbc.queryForObject("SELECT guest_key FROM attempts WHERE id = ?",
-                String.class, id));
-        assertThat(forger.open(id)).isEqualTo(404);
-    }
-
-    @Test
-    void meGivesEachGuestBrowserAStableOwnerOfItsOwn() throws Exception {
-        Browser one = new Browser();
-        String first = JsonPath.read(one.me(), "$.owner");
-        assertThat(one.guest).as("guest cookie set by me").isNotNull();
-        assertThat(first).startsWith("guest:");
-        assertThat((String) JsonPath.read(one.me(), "$.owner")).isEqualTo(first);
-        long id = one.takeExam();
-        assertThat((String) JsonPath.read(one.me(), "$.owner")).as("same browser after saving").isEqualTo(first);
-        assertThat(one.listed()).containsExactly((int) id);
-
-        Browser two = new Browser();
-        assertThat((String) JsonPath.read(two.me(), "$.owner")).startsWith("guest:").isNotEqualTo(first);
-    }
-
-    @Test
-    void meGivesASignedInAccountItsOwnOwner() throws Exception {
-        Browser b = new Browser();
-        String guest = JsonPath.read(b.me(), "$.owner");
-        b.signUp(false);
-        String account = JsonPath.read(b.me(), "$.owner");
-        assertThat(account).startsWith("user:").isNotEqualTo(guest);
-        b.signOut();
-        assertThat((String) JsonPath.read(b.me(), "$.owner")).isEqualTo(guest);
+        assertThat((Object) JsonPath.read(b.me(), "$.owner")).isNull();
+        assertThat(b.guest).isNull();
     }
 }

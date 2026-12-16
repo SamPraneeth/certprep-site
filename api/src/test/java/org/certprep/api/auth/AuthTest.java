@@ -65,9 +65,9 @@ class AuthTest {
     }
 
     @Test
-    void meSaysGuestWhenNotSignedIn() throws Exception {
+    void meSaysSignedOutWhenNotSignedIn() throws Exception {
         mvc.perform(get("/api/auth/me")).andExpect(status().isOk()).andExpect(jsonPath("$.signedIn", is(false)))
-                .andExpect(jsonPath("$.guestResults", is(0)));
+                .andExpect(jsonPath("$.guestResults").doesNotExist());
     }
 
     @Test

@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import org.certprep.api.attempt.AttemptService;
 import org.certprep.api.auth.AccountRepository.AccountUser;
 import org.certprep.api.web.ApiErrors.BadRequest;
 import org.certprep.api.web.ApiErrors.Conflict;
@@ -44,22 +43,18 @@ class AuthController {
     static final String WRONG = "Email or password is wrong.";
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
-    record SignUpRequest(String email, String password, Boolean moveGuestResults) {
+    /** An older page may also send moveGuestResults; it is ignored (guest mode is gone). */
+    record SignUpRequest(String email, String password) {
     }
 
     record SignInRequest(String email, String password) {
     }
 
-    /**
-     * owner names whose exams in progress this browser may resume: "user:<id>" signed in, otherwise
-     * "guest:" and the start of this browser's guest key (never the cookie itself).
-     */
-    record MeView(boolean signedIn, String email, int guestResults, Integer moved, String owner) {
+    /** owner names whose exams in progress this browser may resume: "user:<id>"; null when signed out. */
+    record MeView(boolean signedIn, String email, String owner) {
     }
 
     private final AccountRepository accounts;
-    private final AttemptService attempts;
-    private final OwnerResolver owners;
     private final PasswordEncoder encoder;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository contexts;
@@ -67,11 +62,9 @@ class AuthController {
     private final CsrfAuthenticationStrategy csrfRenewal;
     private final CookieCsrfTokenRepository csrfTokens;
 
-    AuthController(AccountRepository accounts, AttemptService attempts, OwnerResolver owners, PasswordEncoder encoder, AuthenticationManager authenticationManager,
+    AuthController(AccountRepository accounts, PasswordEncoder encoder, AuthenticationManager authenticationManager,
             SecurityContextRepository contexts, CookieCsrfTokenRepository csrfTokens) {
         this.accounts = accounts;
-        this.attempts = attempts;
-        this.owners = owners;
         this.encoder = encoder;
         this.authenticationManager = authenticationManager;
         this.contexts = contexts;
@@ -80,18 +73,11 @@ class AuthController {
         this.csrfRenewal.setRequestHandler(new CsrfTokenRequestAttributeHandler());
     }
 
-    /**
-     * Also sets the XSRF-TOKEN cookie the web app needs for its first POST, and gives a guest browser its
-     * guest cookie now, so an exam started before the first save already has a fixed owner.
-     */
+    /** Also sets the XSRF-TOKEN cookie the web app needs for its first POST. */
     @GetMapping("/me")
-    MeView me(Authentication auth, CsrfToken csrf, HttpServletRequest req, HttpServletResponse res) {
+    MeView me(Authentication auth, CsrfToken csrf) {
         csrf.getToken();
-        if (isSignedIn(auth)) {
-            return view(auth, req, null);
-        }
-        String guestKey = owners.forSaving(req, res).guestKey();
-        return new MeView(false, null, attempts.countGuest(guestKey), null, guestOwner(guestKey));
+        return view(auth);
     }
 
     @PostMapping("/sign-up")
@@ -108,23 +94,13 @@ class AuthController {
             throw new BadRequest("That password is too long. Use at most " + MAX_PASSWORD_BYTES
                     + " bytes (fewer characters if it has accents or emoji).", "bad-password");
         }
-        long userId;
         try {
-            userId = accounts.create(email, encoder.encode(password));
+            accounts.create(email, encoder.encode(password));
         } catch (DuplicateKeyException e) {
             throw new Conflict("An account with this email already exists. Sign in instead.", "email-taken");
         }
-        // Only when asked: a shared computer's guest results may be someone else's.
-        int moved = 0;
-        if (Boolean.TRUE.equals(body.moveGuestResults())) {
-            String guestKey = owners.guestKey(req);
-            if (guestKey != null) {
-                moved = attempts.moveGuestToUser(guestKey, userId);
-                owners.clearGuest(res);
-            }
-        }
         Authentication auth = signIn(email, password, req, res);
-        return ResponseEntity.status(HttpStatus.CREATED).body(view(auth, req, moved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(view(auth));
     }
 
     @PostMapping("/sign-in")
@@ -134,7 +110,7 @@ class AuthController {
             return wrong();
         }
         try {
-            return ResponseEntity.ok(view(signIn(normalise(body.email()), password, req, res), req, null));
+            return ResponseEntity.ok(view(signIn(normalise(body.email()), password, req, res)));
         } catch (AuthenticationException e) {
             return wrong();
         }
@@ -168,21 +144,11 @@ class AuthController {
         return auth;
     }
 
-    /** guestResults counts this browser's guest attempts; it is 0 while signed in (they aren't shown then). */
-    private MeView view(Authentication auth, HttpServletRequest req, Integer moved) {
+    private static MeView view(Authentication auth) {
         if (auth != null && auth.getPrincipal() instanceof AccountUser user) {
-            return new MeView(true, user.getUsername(), 0, moved, "user:" + user.id());
+            return new MeView(true, user.getUsername(), "user:" + user.id());
         }
-        String guestKey = owners.guestKey(req);
-        return new MeView(false, null, attempts.countGuest(guestKey), null, guestOwner(guestKey));
-    }
-
-    private static boolean isSignedIn(Authentication auth) {
-        return auth != null && auth.getPrincipal() instanceof AccountUser;
-    }
-
-    private static String guestOwner(String guestKey) {
-        return guestKey == null ? null : "guest:" + guestKey.substring(0, 16);
+        return new MeView(false, null, null);
     }
 
     private static ResponseEntity<?> wrong() {

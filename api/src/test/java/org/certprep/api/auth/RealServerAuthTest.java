@@ -56,7 +56,7 @@ class RealServerAuthTest {
 
         assertThat(call("POST", "/api/auth/sign-up", body, null).statusCode()).as("no token").isEqualTo(403);
 
-        // A session that exists before sign-in (as a guest) gets a new id at sign-in.
+        // A session that exists before sign-in (signed out) gets a new id at sign-in.
         HttpResponse<String> up = call("POST", "/api/auth/sign-up", body, firstToken);
         assertThat(up.statusCode()).isEqualTo(201);
         String session = cookie("JSESSIONID");

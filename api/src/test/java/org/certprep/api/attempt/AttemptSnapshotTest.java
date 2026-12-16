@@ -10,7 +10,10 @@ import com.jayway.jsonpath.JsonPath;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.certprep.api.auth.TestAccounts;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -28,12 +31,17 @@ import tools.jackson.databind.json.JsonMapper;
 @Transactional
 class AttemptSnapshotTest {
 
-    /** Attempts belong to whoever saved them, so these tests act as one guest browser. */
-    static final jakarta.servlet.http.Cookie GUEST =
-            new jakarta.servlet.http.Cookie("certprep_guest", "test-guest-browser-aaaaaaaaaaaaaaaaaaaaaaaa");
 
     @Autowired
+    WebApplicationContext context;
+
+    /** Every page but home needs a sign-in, so these tests act as one signed-in account. */
     MockMvc mvc;
+
+    @BeforeEach
+    void signIn() {
+        mvc = TestAccounts.mvcSignedIn(context, jdbc);
+    }
 
     @Autowired
     JdbcTemplate jdbc;
@@ -61,14 +69,14 @@ class AttemptSnapshotTest {
         request.put("domainId", "2");
         request.put("seconds", 30);
         request.put("answers", List.of(answer));
-        String body = mvc.perform(post("/api/attempts").with(csrf()).cookie(GUEST).contentType(MediaType.APPLICATION_JSON)
+        String body = mvc.perform(post("/api/attempts").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(request)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 
     private String attempt(long id) throws Exception {
-        return mvc.perform(get("/api/attempts/" + id).cookie(GUEST)).andExpect(status().isOk())
+        return mvc.perform(get("/api/attempts/" + id)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }
 

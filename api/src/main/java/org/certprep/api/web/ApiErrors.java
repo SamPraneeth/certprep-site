@@ -49,17 +49,6 @@ public class ApiErrors {
     }
 
     /** The web app expected a signed-in session and there is none (the API restarted or the session ran out). */
-    public static class SignedOut extends RuntimeException {
-        public SignedOut(String message) {
-            super(message);
-        }
-    }
-
-    @ExceptionHandler(SignedOut.class)
-    ResponseEntity<Map<String, String>> signedOut(SignedOut e) {
-        return body(HttpStatus.UNAUTHORIZED, e.getMessage(), "signed-out");
-    }
-
     @ExceptionHandler(NotFound.class)
     ResponseEntity<Map<String, String>> notFound(NotFound e) {
         return body(HttpStatus.NOT_FOUND, e.getMessage());
