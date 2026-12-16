@@ -29,7 +29,7 @@ import { SourceLine } from '../../shared/source-line';
             @if (a.mode === 'exam') {
               <a class="btn main" [routerLink]="['/exams', a.examId, 'sets', a.setId]">Take it again</a>
             } @else {
-              <a class="btn main" [routerLink]="['/exams', a.examId, 'practice', a.domainId]">Practise again</a>
+              <a class="btn main" [routerLink]="['/exams', a.examId, 'practice', a.domainId]">Practice again</a>
             }
             <a class="btn" [routerLink]="['/exams', a.examId]">Back to the exam</a>
           </div>
@@ -37,15 +37,20 @@ import { SourceLine } from '../../shared/source-line';
       </div>
       <div class="wrap pad">
         <h2>By domain</h2>
-        <div class="table">
-          <div class="tr th"><span>Domain</span><span>Right</span><span>Score</span><span></span></div>
-          @for (d of a.domains; track d.domainId) {
-            <div class="tr">
-              <span>{{ d.domainId }}. {{ d.name }}</span><span>{{ d.correct }} of {{ d.total }}</span>
-              <span><span class="meter" aria-hidden="true"><i [style.width.%]="d.percent"></i></span> {{ d.percent }}%</span>
-              <a class="btn sm" [routerLink]="['/exams', a.examId, 'practice', d.domainId]">Practise</a>
-            </div>
-          }
+        <div class="card flush">
+          <table class="domains">
+            <thead><tr><th scope="col">Domain</th><th scope="col">Right</th><th scope="col">Score</th><th scope="col"><span class="sr">Practice</span></th></tr></thead>
+            <tbody>
+              @for (d of a.domains; track d.domainId) {
+                <tr>
+                  <td>{{ d.domainId }}. {{ d.name }}</td>
+                  <td class="num">{{ d.correct }} of {{ d.total }}</td>
+                  <td class="num"><span class="meter" aria-hidden="true"><i [style.width.%]="d.percent"></i></span>{{ d.percent }}%</td>
+                  <td class="act"><a class="btn sm" [routerLink]="['/exams', a.examId, 'practice', d.domainId]">Practice<span class="sr"> {{ d.domainId }}. {{ d.name }}</span></a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
 
         <h2>Review your answers</h2>

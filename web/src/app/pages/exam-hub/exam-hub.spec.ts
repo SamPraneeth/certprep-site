@@ -31,7 +31,7 @@ describe('ExamHub', () => {
     expect(facts.textContent).toContain('No retirement date announced');
   });
 
-  it('lists the sets to take and the domains to practise', async () => {
+  it('lists the sets to take and the domains to practice', async () => {
     const { el } = await render();
     const links = [...el.querySelectorAll('a')].map(a => a.getAttribute('href'));
     expect(links).toContain('/exams/ccao-f/sets/full1');

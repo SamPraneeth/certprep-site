@@ -19,6 +19,27 @@ describe('Results', () => {
     expect(el.textContent).toContain('Task definition and prompting');
   });
 
+  it('puts each By domain heading above its own column', async () => {
+    const { el } = await render();
+    const table = el.querySelector('table.domains')!;
+    expect(table).not.toBeNull();
+    const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    expect(heads.slice(0, 3)).toEqual(['Domain', 'Right', 'Score']);
+    table.querySelectorAll('thead th').forEach(th => expect(th.getAttribute('scope')).toBe('col'));
+    const cells = [...table.querySelectorAll('tbody tr')[0].children].map(c => c.textContent?.replace(/\s+/g, ' ').trim());
+    expect(cells[0]).toBe('1. Task definition and prompting');
+    expect(cells[1]).toBe('1 of 2');
+    expect(cells[2]).toBe('50%');
+  });
+
+  it('uses American spelling and names the domain on each practice button', async () => {
+    const { el } = await render();
+    expect(el.textContent).not.toMatch(/practis/i);
+    const link = el.querySelector('table.domains tbody a') as HTMLAnchorElement;
+    expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe('Practice 1. Task definition and prompting');
+    expect(link.getAttribute('href')).toBe('/exams/ccao-f/practice/1');
+  });
+
   it('reviews every answer with its label, the right answer and its sources', async () => {
     const { el } = await render();
     const reviews = el.querySelectorAll('.rv');
