@@ -240,6 +240,26 @@ describe('TakeExam', () => {
     expect(s.http.expectOne('/api/attempts').request.body.forAccount).toBeUndefined();
   });
 
+  it('keeps the exam when a retry after the sign-in ended fails another way', async () => {
+    const s = await start(ME);
+    await toReview(s);
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    s.http.expectOne('/api/attempts').flush(
+      { message: 'Sign in first.', code: 'sign-in-needed' }, { status: 401, statusText: 'Unauthorized' });
+    s.http.expectOne('/api/auth/me').flush({ signedIn: false });
+    await s.fixture.whenStable();
+    click(buttonByText(s.el, 'Submit exam'));
+    await s.fixture.whenStable();
+    s.http.expectOne('/api/attempts').flush({ message: 'down' }, { status: 503, statusText: 'Unavailable' });
+    await s.fixture.whenStable();
+    const tab = s.fixture.componentInstance as unknown as { onTick(): void };
+    tab.onTick();
+    s.fixture.detectChanges();
+    expect(s.el.textContent).not.toContain('closed because someone signed out');
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+  });
+
   it('offers sign-in again when the sign-in ended before the questions loaded', async () => {
     const s = boot();
     s.fixture.componentRef.setInput('examId', 'ccao-f');

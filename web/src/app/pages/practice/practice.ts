@@ -22,7 +22,7 @@ import { SourceLine } from '../../shared/source-line';
           <p><a [routerLink]="['/exams', examId()]">Back to the exam</a></p>
         }
       }
-      @if (current(); as q) {
+      @if (!signedOut() && current(); as q) {
         <span class="eyebrow">Practice this domain</span>
         <h1 class="h2">{{ q.domainId }}. {{ q.domainName }}</h1>
         <div class="qhead">

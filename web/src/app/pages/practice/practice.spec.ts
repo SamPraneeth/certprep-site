@@ -91,5 +91,6 @@ describe('Practice', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('You were signed out');
     expect(el.querySelector('a[href^="/sign-in"]')).not.toBeNull();
+    expect([...el.querySelectorAll('button')].some(b => b.textContent?.includes('Check answer'))).toBe(false);
   });
 });

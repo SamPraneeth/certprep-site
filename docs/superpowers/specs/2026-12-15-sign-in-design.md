@@ -151,6 +151,10 @@ replaces the guest design above; where the sections above talk about guests, thi
   was reviewed. A later migration can drop them.
 - **Signed out mid-exam:** any 401 from the API means the sign-in ended. The exam page keeps the
   answers and offers "Sign in again", as before; the "save in this browser instead" choice goes.
+  On every other page, one HTTP interceptor shows the browser as signed out and, when a page was
+  only reading (GET), sends it to `/sign-in?returnUrl=<the page>`. A failed save or check (POST) is
+  left to its page, which says what wasn't kept. (A POST without the XSRF header gets 403 before the
+  401 check.)
 
 ### 5.2 with sign-in required
 

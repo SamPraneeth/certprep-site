@@ -19,7 +19,19 @@ describe('SignIn', () => {
     expect(req.request.body).toEqual({ email: 'a@example.test', password: 'correct horse battery' });
     req.flush({ signedIn: true, email: 'a@example.test' });
     await s.fixture.whenStable();
-    expect(s.navigate).toHaveBeenCalledWith(['/exams/ccao-f']);
+    expect(s.navigateByUrl).toHaveBeenCalledWith('/exams/ccao-f');
+  });
+
+  it('goes back to a page whose address has a query, keeping it whole', async () => {
+    const s = setup(SignIn);
+    s.fixture.componentRef.setInput('returnUrl', '/exams/ccao-f?from=list#top');
+    s.fixture.detectChanges();
+    await s.fixture.whenStable();
+    fill(s.el, 'a@example.test', 'correct horse battery');
+    click(buttonByText(s.el, 'Sign in'));
+    s.http.expectOne('/api/auth/sign-in').flush({ signedIn: true, email: 'a@example.test' });
+    await s.fixture.whenStable();
+    expect(s.navigateByUrl).toHaveBeenCalledWith('/exams/ccao-f?from=list#top');
   });
 
   it('never sends someone to another site after signing in', async () => {
@@ -31,7 +43,7 @@ describe('SignIn', () => {
     click(buttonByText(s.el, 'Sign in'));
     s.http.expectOne('/api/auth/sign-in').flush({ signedIn: true, email: 'a@example.test' });
     await s.fixture.whenStable();
-    expect(s.navigate).toHaveBeenCalledWith(['/']);
+    expect(s.navigateByUrl).toHaveBeenCalledWith('/');
   });
 
   it('says when the email or password is wrong', async () => {
@@ -44,6 +56,6 @@ describe('SignIn', () => {
     await s.fixture.whenStable();
     s.fixture.detectChanges();
     expect(s.el.querySelector('[role=alert]')?.textContent).toContain('Email or password is wrong.');
-    expect(s.navigate).not.toHaveBeenCalled();
+    expect(s.navigateByUrl).not.toHaveBeenCalled();
   });
 });

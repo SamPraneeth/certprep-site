@@ -35,7 +35,7 @@ export class SignUp {
     this.busy.set(true);
     this.error.set('');
     this.auth.signUp(this.email, this.password).subscribe({
-      next: () => this.router.navigate([safeReturn(this.returnUrl())]),
+      next: () => this.router.navigateByUrl(safeReturn(this.returnUrl())),
       error: err => {
         this.busy.set(false);
         const message = typeof err.error?.message === 'string' ? err.error.message : '';

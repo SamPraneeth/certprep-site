@@ -34,7 +34,7 @@ export class SignIn {
     this.busy.set(true);
     this.error.set('');
     this.auth.signIn(this.email, this.password).subscribe({
-      next: () => this.router.navigate([safeReturn(this.returnUrl())]),
+      next: () => this.router.navigateByUrl(safeReturn(this.returnUrl())),
       error: err => {
         this.busy.set(false);
         this.error.set(err.status === 401 ? 'Email or password is wrong.'

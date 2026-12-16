@@ -13,8 +13,9 @@ export function setup<T>(component: Type<T>) {
   const http = TestBed.inject(HttpTestingController);
   const router = TestBed.inject(Router);
   const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
   const fixture = TestBed.createComponent(component);
-  return { fixture, http, navigate, el: fixture.nativeElement as HTMLElement };
+  return { fixture, http, navigate, navigateByUrl, el: fixture.nativeElement as HTMLElement };
 }
 
 export function click(el: Element | null) {

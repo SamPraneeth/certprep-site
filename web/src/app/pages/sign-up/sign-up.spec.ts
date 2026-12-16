@@ -27,7 +27,7 @@ describe('SignUp', () => {
     expect(req.request.body).toEqual({ email: 'new@example.test', password: 'correct horse battery' });
     req.flush({ signedIn: true, email: 'new@example.test', owner: 'user:1' }, { status: 201, statusText: 'Created' });
     await s.fixture.whenStable();
-    expect(s.navigate).toHaveBeenCalledWith(['/exams/ccao-f/sets/t1']);
+    expect(s.navigateByUrl).toHaveBeenCalledWith('/exams/ccao-f/sets/t1');
   });
 
   it('shows the reason when the account can\'t be made', async () => {
@@ -39,7 +39,7 @@ describe('SignUp', () => {
     await s.fixture.whenStable();
     s.fixture.detectChanges();
     expect(s.el.querySelector('[role=alert]')?.textContent).toContain('already exists');
-    expect(s.navigate).not.toHaveBeenCalled();
+    expect(s.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('says the password rule before sending', async () => {

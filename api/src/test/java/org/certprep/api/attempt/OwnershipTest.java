@@ -237,14 +237,22 @@ class OwnershipTest {
 
     @Test
     void signUpIgnoresAnOldPagesRequestToMoveGuestResults() throws Exception {
+        Browser maker = new Browser();
+        maker.signUp();
+        long guestAttempt = maker.takeExam();
+        String token = "b".repeat(43);
+        jdbc.update("UPDATE attempts SET user_id = NULL, guest_key = ? WHERE id = ?", sha256(token), guestAttempt);
+
         Browser b = new Browser();
-        b.guest = new Cookie(GUEST, "b".repeat(43));
+        b.guest = new Cookie(GUEST, token);
         String email = "owner" + (++counter) + "-" + System.nanoTime() + "@example.test";
         MockHttpServletResponse r = b.postJson("/api/auth/sign-up",
                 Map.of("email", email, "password", PASSWORD, "moveGuestResults", true));
         assertThat(r.getStatus()).isEqualTo(201);
         assertThat(r.getContentAsString()).doesNotContain("moved").doesNotContain("guestResults");
         assertThat(r.getCookie(GUEST)).as("the API neither sets nor clears it").isNull();
+        assertThat(jdbc.queryForObject("SELECT user_id FROM attempts WHERE id = ?", Long.class, guestAttempt))
+                .as("the dev-build guest result stays with no account").isNull();
     }
 
     @Test

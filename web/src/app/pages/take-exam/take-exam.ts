@@ -228,7 +228,7 @@ export class TakeExam implements OnInit, OnDestroy {
     this.submitting.set(true);
     if (timeUp) this.timeUp.set(true);
     this.error.set('');
-    this.signedOut.set(false);
+    // signedOut stays set until a save works, so a retry that fails another way doesn't close the exam.
     clearInterval(this.timer);
     this.api.saveAttempt(toAttemptRequest(run, timeUp)).subscribe({
       next: attempt => {

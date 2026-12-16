@@ -87,7 +87,7 @@ If you use Homebrew instead: `brew install openjdk@21 node@24 mysql@8.4`, then `
 
 ## Sign-in
 
-You need a free account (email and password, made on **Create account**) for everything except the home page. Signed out, every exam, practice, result and exam-day page sends you to **Sign in** and brings you back afterwards, and the API answers 401 to every call except the health check, the exam list on the home page and the sign-in calls. Your results belong to your account, and you see them on any browser where you sign in. Nobody sees anyone else's results: opening someone else's result by its number says it doesn't exist.
+You need a free account (email and password, made on **Create account**) for everything except the home page. Signed out, every exam, practice, result and exam-day page sends you to **Sign in** and brings you back afterwards, and the API refuses every call except the health check, the exam list on the home page and the sign-in calls (401, or 403 for a POST without the form token). Your results belong to your account, and you see them on any browser where you sign in. Nobody sees anyone else's results: opening someone else's result by its number says it doesn't exist.
 
 - **Passwords:** at least 10 characters (at most 72 bytes, a limit of BCrypt), stored only as a BCrypt hash (cost 12). Emails are matched without regard to case or spaces at the ends, and an accented letter counts the same whether it was typed as one character or as a letter plus an accent (Unicode NFC).
 - **Staying signed in:** a session cookie (`JSESSIONID`, readable only by the API, same-site), kept in the API's memory. It ends after 12 hours without use, when you press **Sign out**, or when the API restarts. Sign-in and sign-up give a new session id, so an id someone planted before can't be reused.
@@ -102,7 +102,7 @@ You need a free account (email and password, made on **Create account**) for eve
 
 ## API
 
-Every call needs a sign-in except `GET /api/health`, `GET /api/exams` and `/api/auth/*`; signed out, the others answer 401 `{"code":"sign-in-needed"}`.
+Every call needs a sign-in except `GET /api/health`, `GET /api/exams` and `/api/auth/*`; signed out, the others answer 401 `{"code":"sign-in-needed"}`. A POST without the `X-XSRF-TOKEN` header is refused with 403 before that check, signed in or not.
 
 | Method and path | What it does |
 |---|---|
