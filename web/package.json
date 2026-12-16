@@ -6,8 +6,9 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test --watch=false",
-    "test:live": "CERTPREP_LIVE=1 ng test --watch=false --include src/e2e/live.spec.ts"
+    "test": "node scripts/check-contrast.mjs && ng test --watch=false",
+    "test:live": "CERTPREP_LIVE=1 ng test --watch=false --include src/e2e/live.spec.ts",
+    "check:contrast": "node scripts/check-contrast.mjs"
   },
   "private": true,
   "dependencies": {
@@ -17,6 +18,8 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

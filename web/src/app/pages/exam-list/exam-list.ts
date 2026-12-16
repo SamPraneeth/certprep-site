@@ -18,7 +18,7 @@ import { Exam } from '../../api/models';
       @if (error()) {
         <p class="banner warn" role="alert">Couldn't reach the API. Check that it is running (see the README), then reload this page.</p>
       }
-      <div class="grid2">
+      <div class="grid2 cards-link">
         @for (e of exams(); track e.id) {
           <article class="card">
             <span class="eyebrow">{{ e.vendor }} · {{ e.code }} · version {{ e.version }}</span>

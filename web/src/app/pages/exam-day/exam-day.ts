@@ -20,7 +20,7 @@ const EXAM_NAMES: Record<string, string> = { 'ccao-f': 'Claude', 'clf-c02': 'AWS
         <h2>Checklist</h2>
         @for (s of d.checklist; track s.section) {
           <h3>{{ s.section }}</h3>
-          <ul class="ticks">
+          <ul class="ticks" role="list">
             @for (item of s.items; track item.id) {
               <li><div>{{ item.text }}<ng-container [ngTemplateOutlet]="meta" [ngTemplateOutletContext]="{ $implicit: item }" /></div></li>
             }
@@ -28,7 +28,7 @@ const EXAM_NAMES: Record<string, string> = { 'ccao-f': 'Claude', 'clf-c02': 'AWS
         }
 
         <h2>Things that can end an online exam</h2>
-        <ol class="rules">
+        <ol class="rules" role="list">
           @for (item of d.endRules; track item.id) {
             <li><h3>{{ item.title }}</h3><p>{{ item.text }}</p><ng-container [ngTemplateOutlet]="meta" [ngTemplateOutletContext]="{ $implicit: item }" /></li>
           }
@@ -36,7 +36,7 @@ const EXAM_NAMES: Record<string, string> = { 'ccao-f': 'Claude', 'clf-c02': 'AWS
 
         @if (d.ifItHappens.length) {
           <h2>If something goes wrong</h2>
-          <ul class="ticks">
+          <ul class="ticks" role="list">
             @for (item of d.ifItHappens; track item.id) {
               <li><div>{{ item.text }}<ng-container [ngTemplateOutlet]="meta" [ngTemplateOutletContext]="{ $implicit: item }" /></div></li>
             }
